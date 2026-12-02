@@ -120,10 +120,9 @@
   }
 
   /* ---------- puntaje y tabla ---------- */
-  /* 3 puntos por ganar, 0 por perder.
-     Diferencia de vasos: el ganador suma 1 por vaso en pie (+2 extra si gana 6-0) y el perdedor resta lo mismo. */
+  /* 3 puntos por victoria + bonus: 1 por vaso en pie y 1 más si gana 6-0. El perdedor suma 0. */
   const PTS_WIN = 3;
-  const score = rem => { const d = rem + (rem === 6 ? 2 : 0); return { w: d, l: -d }; };
+  const score = rem => ({ w: rem + (rem === 6 ? 1 : 0), l: 0 });
   const played = m => m && m.sa != null && m.sb != null;
   const winner = m => (played(m) ? (m.sa > m.sb ? m.a : m.b) : null);
   const loser = m => (played(m) ? (m.sa > m.sb ? m.b : m.a) : null);
@@ -132,19 +131,19 @@
   const status = m => (played(m) ? 'final' : m && m.live ? 'juego' : 'prox');
 
   function standings(state) {
-    const rows = new Map(state.teams.map(t => [t.id, { team: t, pj: 0, pg: 0, pp: 0, vasos: 0, dif: 0, pts: 0, ms: false }]));
+    const rows = new Map(state.teams.map(t => [t.id, { team: t, pj: 0, pg: 0, pp: 0, vasos: 0, bonus: 0, pts: 0, ms: false }]));
     const h2h = new Map();
     state.fixture.filter(played).forEach(m => {
       const w = rows.get(winner(m)), l = rows.get(loser(m)), s = score(rem(m));
-      w.pj++; w.pg++; w.vasos += rem(m); w.dif += s.w; w.pts += PTS_WIN;
-      l.pj++; l.pp++; l.dif += s.l;
+      w.pj++; w.pg++; w.vasos += rem(m); w.bonus += s.w; w.pts += PTS_WIN + s.w;
+      l.pj++; l.pp++;
       h2h.set(key(m.a, m.b), winner(m));
     });
     const list = [...rows.values()];
-    const tied = (x, y) => x.pts === y.pts && x.dif === y.dif;
+    const tied = (x, y) => x.pts === y.pts && x.pg === y.pg;
     list.sort((x, y) => {
       if (y.pts !== x.pts) return y.pts - x.pts;
-      if (y.dif !== x.dif) return y.dif - x.dif;
+      if (y.pg !== x.pg) return y.pg - x.pg;
       const w = h2h.get(key(x.team.id, y.team.id));
       if (w === x.team.id) return -1;
       if (w === y.team.id) return 1;
