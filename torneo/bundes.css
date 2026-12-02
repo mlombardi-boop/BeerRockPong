@@ -243,3 +243,17 @@ table.tbl{border-collapse:separate;border-spacing:0;width:100%;min-width:640px}
 .msf .field{font-size:14px;padding:6px;text-transform:none;letter-spacing:0;font-family:var(--f-body);font-weight:500;color:var(--ink)}
 .msw{display:flex;align-items:center;gap:4px;font-family:var(--f-label);font-weight:700;font-size:15px;padding-bottom:7px;white-space:nowrap}
 .msw input{width:18px;height:18px;accent-color:var(--red)}
+
+/* etiqueta de muerte súbita tocable + hoja de explicación */
+button.ms{border:0;cursor:pointer;font-family:var(--f-label)}
+.ms{white-space:nowrap}
+.ms.gris{background:#7A7366}
+.sheet{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}
+.sheet-in{position:relative;background:var(--card);width:100%;max-width:520px;border-radius:16px 16px 0 0;border-top:6px solid var(--red);padding:18px 18px calc(22px + env(safe-area-inset-bottom,0px));font-size:15px}
+.sheet-in h3{font-family:var(--f-title);font-weight:400;font-size:32px;line-height:.95;margin:0 40px 10px 0}
+.sheet-in p{margin:0 0 10px}
+.sheet-x{position:absolute;top:10px;right:12px;border:0;background:transparent;font-size:30px;line-height:1;color:var(--ink);width:40px;height:40px}
+@media (min-width:600px){.sheet{align-items:center}.sheet-in{border-radius:16px}}
+/* mesa editable en el admin */
+.mesa-sel{display:flex;align-items:center;gap:6px;font-family:var(--f-label);font-weight:700;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.mesa-sel select{font:inherit;font-size:15px;letter-spacing:0;border:1px solid var(--line);border-radius:6px;padding:2px 6px;background:#fff;color:var(--ink)}

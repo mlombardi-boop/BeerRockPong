@@ -55,9 +55,10 @@
   const key = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
 
   /* ---------- sorteo ----------
-     3 partidos por equipo, sin repetir rival. Cada "Partido" (ronda) junta a los 16 equipos:
-     7 cruces mujeres-varones y 1 entre varones → 21 mixtos y 3 entre varones en total.
-     Ningún equipo de varones juega más de un partido entre varones. */
+     3 partidos por equipo, sin repetir rival. Cada "Partido" (ronda) junta a los 16 equipos.
+     Género (solo para el sorteo): cada equipo juega por lo menos un partido mixto y por lo menos
+     uno contra su mismo género. Dentro de eso se busca la mayor cantidad de cruces mixtos
+     (con 7 equipos de mujeres y 9 de varones el máximo posible es 13 de 24). */
   /* Orden de juego: 8 turnos de 3 partidos (uno por mesa), primero todo el Partido 1, después el 2 y el 3.
      Ningún equipo juega dos turnos seguidos, así siempre descansa al menos un turno. */
   function schedule(rounds, R) {
@@ -89,55 +90,58 @@
 
   function drawFixture(teams, seed) {
     const R = rng(seed || Date.now());
+    const G = new Map(teams.map(t => [t.id, t.g]));
     const W = teams.filter(t => t.g === 'm').map(t => t.id);
     const V = teams.filter(t => t.g === 'v').map(t => t.id);
-    for (let attempt = 0; attempt < 5000; attempt++) {
+    // mixtos posibles por ronda: impar (las mujeres que no cruzan van de a pares)
+    const maxMix = W.length % 2 ? [5, 5, 3] : [6, 6, 2];
+    // empareja la lista en pares sin repetir rival (backtracking)
+    const pairUp = (ids, played) => {
+      if (!ids.length) return [];
+      const [x, ...rest] = ids;
+      for (let i = 0; i < rest.length; i++) {
+        if (played.has(key(x, rest[i]))) continue;
+        const sub = pairUp(rest.filter((_, j) => j !== i), played);
+        if (sub) return [[x, rest[i]], ...sub];
+      }
+      return null;
+    };
+    for (let attempt = 0; attempt < 20000; attempt++) {
       const played = new Set();
-      const usedVV = new Set();
+      const mix = new Map(teams.map(t => [t.id, 0])), same = new Map(teams.map(t => [t.id, 0]));
+      const plan = shuffle(maxMix.slice(), R);
       const rounds = [];
       let ok = true;
       for (let r = 0; r < ROUNDS && ok; r++) {
-        const pairs = [];
-        const used = new Set();
-        // 1) varones contra varones con los que sobran (9 - 7 = 2 por ronda)
-        const extra = V.length - W.length;
-        const vPool = shuffle(V.filter(v => !usedVV.has(v)), R);
-        const vv = [];
-        for (let k = 0; k < extra / 2; k++) {
-          let found = false;
-          for (let i = 0; i < vPool.length && !found; i++) {
-            for (let j = i + 1; j < vPool.length && !found; j++) {
-              const a = vPool[i], b = vPool[j];
-              if (used.has(a) || used.has(b) || played.has(key(a, b))) continue;
-              vv.push([a, b]); used.add(a); used.add(b); found = true;
-            }
-          }
-          if (!found) ok = false;
-        }
-        if (!ok) break;
-        // 2) mujeres contra los varones restantes, sin repetir rival (matching con backtracking)
-        const vLeft = shuffle(V.filter(v => !used.has(v)), R);
-        const wOrder = shuffle(W.slice(), R);
-        const match = new Map();
-        const tryAssign = (wi) => {
-          if (wi === wOrder.length) return true;
-          const w = wOrder[wi];
-          for (const v of vLeft) {
-            if ([...match.values()].includes(v)) continue;
-            if (played.has(key(w, v))) continue;
-            match.set(w, v);
-            if (tryAssign(wi + 1)) return true;
-            match.delete(w);
+        const k = plan[r], left = ROUNDS - r;
+        // prioridad para cruzar: los que todavía no jugaron mixto; nadie que ya no pueda tener su partido del mismo género
+        const pick = ids => shuffle(ids.slice(), R)
+          .filter(id => mix.get(id) < 2)
+          .sort((x, y) => mix.get(x) - mix.get(y) || (left - 1 - (same.get(y) ? 1 : 0)) - (left - 1 - (same.get(x) ? 1 : 0)));
+        const w = pick(W).slice(0, k), v = pick(V);
+        if (w.length < k) { ok = false; break; }
+        // mixtos: cada mujer elegida contra un varón sin repetir
+        const used = new Set(), pairs = [];
+        const tryMix = i => {
+          if (i === w.length) return true;
+          for (const x of v) {
+            if (used.has(x) || played.has(key(w[i], x))) continue;
+            used.add(x); pairs.push([w[i], x]);
+            if (tryMix(i + 1)) return true;
+            used.delete(x); pairs.pop();
           }
           return false;
         };
-        if (!tryAssign(0)) { ok = false; break; }
-        match.forEach((v, w) => pairs.push([w, v]));
-        vv.forEach(p => { pairs.push(p); usedVV.add(p[0]); usedVV.add(p[1]); });
-        pairs.forEach(([a, b]) => played.add(key(a, b)));
-        rounds.push(shuffle(pairs, R));
+        if (!tryMix(0)) { ok = false; break; }
+        const restW = shuffle(W.filter(id => !w.includes(id)), R), restV = shuffle(V.filter(id => !used.has(id)), R);
+        const ww = pairUp(restW, played), vv = pairUp(restV, played);
+        if (!ww || !vv) { ok = false; break; }
+        const all = [...pairs, ...ww, ...vv];
+        all.forEach(([a, b]) => { played.add(key(a, b)); const m = G.get(a) !== G.get(b); [a, b].forEach(id => (m ? mix : same).set(id, (m ? mix : same).get(id) + 1)); });
+        rounds.push(shuffle(all, R));
       }
       if (!ok) continue;
+      if (teams.some(t => !mix.get(t.id) || !same.get(t.id))) continue;
       const order = schedule(rounds, R);
       if (!order) continue;
       // turno = tanda de 3 partidos en simultáneo, uno por mesa
@@ -160,6 +164,12 @@
   const rem = m => Math.max(m.sa, m.sb);
   /* estado: final (con resultado), juego (arrancado en la mesa) o prox */
   const status = m => (played(m) ? 'final' : m && m.live ? 'juego' : 'prox');
+  /* horario de referencia: primer turno 19:00 fijo y un turno cada 15 minutos.
+     Fase general: turnos 1 a 8. Copas, en paralelo en las 3 mesas: semi 1, semi 2 y final (turnos 9, 10 y 11). */
+  const INICIO = 19 * 60, PASO = 15, TURNOS_GENERAL = 8;
+  const turnoDe = m => m.turno || (/-sf1$/.test(m.id) ? TURNOS_GENERAL + 1 : /-sf2$/.test(m.id) ? TURNOS_GENERAL + 2 : /-f$/.test(m.id) ? TURNOS_GENERAL + 3 : null);
+  const hora = m => { const t = turnoDe(m); if (!t) return ''; const min = INICIO + (t - 1) * PASO; return `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`; };
+  const mesaDe = (m, c) => m.mesa || (c && c.mesa) || null;
 
   function standings(state) {
     const rows = new Map(state.teams.map(t => [t.id, { team: t, pj: 0, pg: 0, pp: 0, vasos: 0, favor: 0, bonus: 0, dif: 0, pts: 0, ms: false }]));
@@ -226,9 +236,9 @@
       const s = rk.slice(c.from - 1, c.from + 3).map(r => r.team.id);
       copas[c.id] = {
         seeds: s,
-        sf1: { id: c.id + '-sf1', a: s[0], b: s[3], sa: null, sb: null },
-        sf2: { id: c.id + '-sf2', a: s[1], b: s[2], sa: null, sb: null },
-        f: { id: c.id + '-f', a: null, b: null, sa: null, sb: null },
+        sf1: { id: c.id + '-sf1', a: s[0], b: s[3], sa: null, sb: null, mesa: c.mesa },
+        sf2: { id: c.id + '-sf2', a: s[1], b: s[2], sa: null, sb: null, mesa: c.mesa },
+        f: { id: c.id + '-f', a: null, b: null, sa: null, sb: null, mesa: c.mesa },
       };
     });
     return copas;
@@ -272,13 +282,13 @@
   }
 
   /* ---------- STORE: simulación en el navegador (después: Supabase) ---------- */
-  const LS_KEY = 'labundes-torneo-v6';
+  const LS_KEY = 'labundes-torneo-v7';
   function initialState() {
     const teams = TEAMS_SEED.map((t, i) => ({ id: i + 1, players: t.players.slice(), g: t.g, ok: false }));
     const state = { teams, fixture: [], copas: null, updated: Date.now() };
     state.fixture = drawFixture(teams, 20261211);
     // estado de ejemplo: los 3 partidos jugados y las copas armadas sin resultados
-    const R = rng(3);
+    const R = rng(1);
     state.fixture.forEach(m => { [m.sa, m.sb] = randomResult(R); });
     state.copas = buildCopas(state); // copas armadas con la tabla final, sin jugar
     teams.forEach(t => (t.ok = true));
@@ -316,6 +326,6 @@
     COPAS, CUTS, MESAS, ROUNDS,
     drawFixture, standings, zoneOf, buildCopas, resolveCopas, copaMatches,
     simulateGeneral, simulateCopas, validResult, score, played, winner, rem,
-    Store, esc, teamName, teamById, initialState, status,
+    Store, esc, teamName, teamById, initialState, status, hora, mesaDe,
   };
 })();

@@ -93,6 +93,7 @@
     const st = B.status(m);
     return `<div class="am ${st}" data-form="${m.id}">
       <div class="top"><small>${label}</small>${badge(st)}</div>
+      ${st !== 'final' ? `<label class="mesa-sel">Mesa <select data-mesa="${m.id}">${[1, 2, 3].map(n => `<option${n === m.mesa ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
       <div class="rs">
         <span class="nm">${name(m.a)}</span><input type="number" inputmode="numeric" min="0" max="6" data-s="a" value="${m.sa ?? ''}" aria-label="Vasos en pie de ${name(m.a)}">
         <span class="nm">${name(m.b)}</span><input type="number" inputmode="numeric" min="0" max="6" data-s="b" value="${m.sb ?? ''}" aria-label="Vasos en pie de ${name(m.b)}">
@@ -147,7 +148,7 @@
       const ms = ordered(state.fixture.filter(m => m.mesa === mesa));
       const firstDone = ms.findIndex(B.played);
       h += `<section class="mesa"><header><b>Mesa <span>${mesa}</span></b><small>${ms.length - ms.filter(B.played).length} por jugar</small></header>
-        ${ms.map((m, i) => (i === firstDone ? '<div class="done-sep">Finalizados</div>' : '') + resForm(m, `Partido ${m.round} · Turno ${m.turno || '–'}`)).join('')}</section>`;
+        ${ms.map((m, i) => (i === firstDone ? '<div class="done-sep">Finalizados</div>' : '') + resForm(m, `Partido ${m.round} · ${B.hora(m)}`)).join('')}</section>`;
     }
     return h + '</div>';
   }
@@ -163,9 +164,9 @@
     const c = B.COPAS.find(x => x.id === copa), k = state.copas[c.id], champ = B.winner(k.f);
     const col = (title, inner) => `<section class="mesa" style="background:${c.color}"><header><b>${title}</b></header>${inner}</section>`;
     h += `<p class="hint">Deslizá para ver la final →</p><div class="lanes">
-      ${col(`Semi 1º vs 4º · Mesa ${c.mesa}`, resForm(k.sf1, c.name))}
-      ${col(`Semi 2º vs 3º · Mesa ${c.mesa}`, resForm(k.sf2, c.name))}
-      ${col(`Final · Mesa ${c.mesa}`, k.f.a != null && k.f.b != null ? resForm(k.f, c.name) : '<div class="tbd" style="background:var(--card)">Se habilita cuando terminan las dos semis.</div>')
+      ${col('Semi 1º vs 4º', resForm(k.sf1, `${c.name} · ${B.hora(k.sf1)}`))}
+      ${col('Semi 2º vs 3º', resForm(k.sf2, `${c.name} · ${B.hora(k.sf2)}`))}
+      ${col('Final', k.f.a != null && k.f.b != null ? resForm(k.f, `${c.name} · ${B.hora(k.f)}`) : '<div class="tbd" style="background:var(--card)">Se habilita cuando terminan las dos semis.</div>')
         + (champ != null ? `<div class="champ" style="--c:var(--ink)"><small>Campeón ${c.name}</small><b>${name(champ)}</b></div>` : '')}
     </div>`;
     return h;
@@ -247,6 +248,8 @@
   });
   // nombres: se guardan al salir del campo
   document.addEventListener('change', e => {
+    const ms = e.target.closest('select[data-mesa]');
+    if (ms) { const m = findMatch(ms.dataset.mesa); m.mesa = +ms.value; save(`Pasó a la mesa ${m.mesa}`); render(); return; }
     const f = e.target.closest('input[data-team]'); if (!f) return;
     const t = state.teams.find(x => x.id === +f.dataset.team); t.players[+f.dataset.i] = f.value.trim();
     save('Nombre guardado');
