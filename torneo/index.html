@@ -43,19 +43,20 @@
   /* ---- tabla general ---- */
   function vTabla() {
     const rk = B.standings(state);
-    let h = `<div class="title"><div><h2>Tabla <em>general</em></h2><p class="sub">Puntos, después partidos ganados y después el partido entre ellos.</p></div></div><p class="hint">Deslizá la tabla para ver PJ, PG y PP →</p>
-      <div class="tbl-wrap"><table class="tbl num"><thead><tr><th class="pos">#</th><th class="team">Equipo</th><th>PJ</th><th>PG</th><th>PP</th><th class="dif">Bonus</th><th class="pts">Pts</th></tr></thead><tbody>`;
+    let h = `<div class="title"><div><h2>Tabla <em>general</em></h2><p class="sub">Puntos, después partidos ganados y después el partido entre ellos.</p></div></div><p class="hint">Deslizá la tabla para ver PJ, PG, PP, vasos y bonus →</p>
+      <div class="tbl-wrap"><table class="tbl num"><thead><tr><th class="pos">#</th><th class="team">Equipo</th><th>PJ</th><th>PG</th><th>PP</th><th>Vasos</th><th>Bonus</th><th class="dif">+/−</th><th class="pts">Pts</th></tr></thead><tbody>`;
     rk.forEach((r, i) => {
       const pos = i + 1, z = B.zoneOf(pos);
       h += `<tr class="${B.CUTS.includes(pos) ? 'cut' : ''}" style="--z:${z ? z.color : 'transparent'}">
         <td class="pos">${pos}</td>
         <td class="team">${r.ms ? '<span class="ms">Muerte súbita</span>' : ''}${name(r.team.id)}</td>
-        <td class="st">${r.pj}</td><td class="st">${r.pg}</td><td class="st">${r.pp}</td><td class="dif">${r.bonus > 0 ? '+' : ''}${r.bonus}</td>
+        <td class="st">${r.pj}</td><td class="st">${r.pg}</td><td class="st">${r.pp}</td><td class="st">${r.vasos}</td><td class="st">${r.bonus}</td>
+        <td class="dif">${r.dif > 0 ? '+' : ''}${r.dif}</td>
         <td class="pts">${r.pts}</td></tr>`;
     });
     h += `</tbody></table></div>
       <div class="legend">${B.COPAS.map(c => `<span style="--z:${c.color}"><i></i>${c.name} · ${c.from}º a ${c.from + 3}º</span>`).join('')}</div>
-      <div class="rules"><b>Puntaje</b><span><strong>3 puntos</strong> por victoria</span><span><strong>+1</strong> por cada vaso en pie</span><span><strong>+1</strong> si ganan 6-0</span>
+      <div class="rules"><b>Puntaje</b><span><strong>3 puntos</strong> por victoria</span><span><strong>+1</strong> por cada vaso en pie</span><span><strong>+1</strong> si ganan 6-0</span><span>+/− = vasos + bonus</span>
         <p>Si hay empate en todos los aspectos: <strong>muerte súbita</strong>, un vaso, una persona.</p></div>`;
     return h;
   }

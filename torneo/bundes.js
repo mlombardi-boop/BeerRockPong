@@ -131,11 +131,11 @@
   const status = m => (played(m) ? 'final' : m && m.live ? 'juego' : 'prox');
 
   function standings(state) {
-    const rows = new Map(state.teams.map(t => [t.id, { team: t, pj: 0, pg: 0, pp: 0, vasos: 0, bonus: 0, pts: 0, ms: false }]));
+    const rows = new Map(state.teams.map(t => [t.id, { team: t, pj: 0, pg: 0, pp: 0, vasos: 0, bonus: 0, dif: 0, pts: 0, ms: false }]));
     const h2h = new Map();
     state.fixture.filter(played).forEach(m => {
       const w = rows.get(winner(m)), l = rows.get(loser(m)), s = score(rem(m));
-      w.pj++; w.pg++; w.vasos += rem(m); w.bonus += s.w; w.pts += PTS_WIN + s.w;
+      w.pj++; w.pg++; w.vasos += rem(m); w.bonus += rem(m) === 6 ? 1 : 0; w.dif += s.w; w.pts += PTS_WIN + s.w;
       l.pj++; l.pp++;
       h2h.set(key(m.a, m.b), winner(m));
     });
