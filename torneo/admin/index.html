@@ -195,7 +195,7 @@
         <div class="toolbar"><button class="btn" data-act="simGeneral">Simular fase general</button><button class="btn" data-act="simCopas">Simular copas</button>
         <button class="btn ghost" data-act="borrar" data-confirm="Tocá de nuevo para borrar">Borrar resultados</button></div></section>
       </div>
-      <div class="toolbar" style="margin-top:14px"><a class="btn ghost" href="/torneo/" target="_blank" rel="noopener" style="text-decoration:none">Ver página pública</a><button class="btn ghost" data-act="salir">Salir</button></div>`;
+      <div class="toolbar" style="margin-top:14px"><a class="btn ghost" href="/torneo/" target="_blank" rel="noopener" style="text-decoration:none">Ver página pública</a><a class="btn ghost" href="/torneo/qr/" target="_blank" rel="noopener" style="text-decoration:none">QR para imprimir</a><button class="btn ghost" data-act="salir">Salir</button></div>`;
   }
 
   const atrasoChip = mesa => { const x = ag.mesas[mesa]; if (!x || !x.real || x.terminada) return ''; return x.atraso >= 5 ? `<em class="late">+${x.atraso} min</em> ` : '<em class="ontime">En horario</em> '; };
