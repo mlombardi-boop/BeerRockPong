@@ -91,6 +91,13 @@ table.tbl{border-collapse:separate;border-spacing:0;width:100%;min-width:640px}
 .tbl tr.cut td{border-bottom:3px solid var(--ink)}
 .tbl tbody tr:last-child td{border-bottom:0}
 .ms{display:inline-block;transform:skewX(-12deg);background:var(--red);color:#fff;font-family:var(--f-label);font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:1px 7px;vertical-align:2px}
+.ms.gris{background:#A79F92}
+.ms-sec{margin-bottom:16px}
+.ms-sec h3{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-family:var(--f-label);font-weight:700;font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.ms-sec h3 .ms{font-size:14px;padding:3px 10px}
+.ms-grid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.ms-grid .m.prox{border-left-color:var(--red);box-shadow:0 0 0 2px var(--red)}
+.jug{font-style:normal;font-size:12px;font-weight:600;color:var(--muted)}
 .legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:12px;font-family:var(--f-label);font-weight:600;font-size:15px}
 .legend i{display:inline-block;width:14px;height:14px;margin-right:6px;vertical-align:-2px;background:var(--z);transform:skewX(-12deg)}
 .foot{color:var(--muted);font-size:13px;margin-top:8px}
@@ -100,6 +107,17 @@ table.tbl{border-collapse:separate;border-spacing:0;width:100%;min-width:640px}
 .rules span strong{color:var(--red)}
 .rules p{margin:4px 0 0;width:100%;color:#D9D1C4;font-family:var(--f-body);font-weight:500;font-size:14px;letter-spacing:0}
 .rules p strong{font-family:var(--f-label);font-weight:700;font-size:15px;text-transform:uppercase;letter-spacing:.06em}
+
+@media (max-width:600px){
+  table.tbl{min-width:560px}
+  .tbl th,.tbl td{padding:7px 5px}
+  .tbl .pos{font-size:20px;width:34px;border-left-width:5px;padding-inline:4px}
+  .tbl .team{font-size:12.5px}
+  .tbl td.st{font-size:15px;width:36px}
+  .tbl .dif{font-size:15px;width:44px;right:44px}
+  .tbl .pts{font-size:22px;width:44px;min-width:44px}
+  .tbl .team .ms{font-size:10px;margin-right:6px}
+}
 
 /* ---------- mesas y partidos ---------- */
 .mesa{background:var(--ink);border-radius:12px;padding:10px;display:grid;align-content:start;gap:8px}
@@ -213,3 +231,13 @@ table.tbl{border-collapse:separate;border-spacing:0;width:100%;min-width:640px}
 .login{max-width:360px;margin:48px auto;display:grid;gap:12px;text-align:center}
 .login h2{font-size:48px}
 .toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-weight:600;z-index:50;max-width:calc(100vw - 32px)}
+
+/* muerte súbita en el admin */
+.msrow{display:grid;grid-template-columns:1fr;gap:6px;padding:6px 0;border-top:1px dashed var(--line)}
+.msrow .nm{font-size:13px;font-weight:600}
+.msrow{grid-template-columns:minmax(0,1fr) 70px auto;align-items:end}
+.msrow .nm{grid-column:1/-1}
+.msf{display:grid;gap:2px;font-family:var(--f-label);font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);min-width:0}
+.msf .field{font-size:14px;padding:6px;text-transform:none;letter-spacing:0;font-family:var(--f-body);font-weight:500;color:var(--ink)}
+.msw{display:flex;align-items:center;gap:4px;font-family:var(--f-label);font-weight:700;font-size:15px;padding-bottom:7px;white-space:nowrap}
+.msw input{width:18px;height:18px;accent-color:var(--red)}

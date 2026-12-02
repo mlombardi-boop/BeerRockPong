@@ -49,13 +49,14 @@
       const pos = i + 1, z = B.zoneOf(pos);
       h += `<tr class="${B.CUTS.includes(pos) ? 'cut' : ''}" style="--z:${z ? z.color : 'transparent'}">
         <td class="pos">${pos}</td>
-        <td class="team">${r.ms ? '<span class="ms">Muerte súbita</span>' : ''}${name(r.team.id)}</td>
+        <td class="team">${r.ms ? `<span class="ms ${r.ms}" title="${r.ms === 'roja' ? 'Confirmada: se define en la mesa' : 'Provisoria: van empatados en todo'}">Muerte súbita</span>` : ''}${name(r.team.id)}</td>
         <td class="st">${r.pj}</td><td class="st">${r.pg}</td><td class="st">${r.pp}</td><td class="st">${r.vasos > 0 ? '+' : ''}${r.vasos}</td><td class="st">${r.bonus}</td>
         <td class="dif${r.dif < 0 ? ' neg' : ''}">${r.dif > 0 ? '+' : ''}${r.dif}</td>
         <td class="pts${r.pts < 0 ? ' neg' : ''}">${r.pts}</td></tr>`;
     });
     h += `</tbody></table></div>
       <div class="legend">${B.COPAS.map(c => `<span style="--z:${c.color}"><i></i>${c.name} · ${c.from}º a ${c.from + 3}º</span>`).join('')}</div>
+      ${rk.muerte.some(g => !g.done) ? '<p class="foot"><span class="ms gris">Muerte súbita</span> provisoria, van empatados en todo · <span class="ms roja">Muerte súbita</span> confirmada, se juega un desempate.</p>' : ''}
       <div class="rules"><b>Puntaje</b><span>3 puntos por victoria, 0 por derrota</span>
         <p><strong>Desempate · +/−:</strong> +1 por cada vaso en pie al ganar, +1 de bonus si ganan 6-0, −1 por cada vaso en pie del rival al perder. Si sigue el empate: vasos a favor, bonus y partido entre ellos.</p>
         <p>Si hay empate en todos los aspectos: <strong>muerte súbita</strong>, un vaso, una persona.</p></div>`;
@@ -69,13 +70,28 @@
     return `<div class="m ${st}"><div class="top"><small>${label}</small>${badge(st)}</div>${side(m.a, m.sa)}${side(m.b, m.sb)}</div>`;
   }
 
+  /* ---- muerte súbita: partido de desempate ---- */
+  function msCards(rk) {
+    const gs = rk.muerte.filter(g => g.confirmed);
+    if (!gs.length) return '';
+    let h = '<section class="ms-sec"><h3><span class="ms roja">Muerte súbita</span> Un vaso, una persona</h3><div class="ms-grid">';
+    gs.forEach(g => {
+      g.rounds.forEach(rd => {
+        const ids = Object.keys(rd.players).map(Number);
+        h += `<div class="m final"><div class="top"><small>Desempate · ${g.from}º a ${g.to}º</small>${badge('final')}</div>${ids.map(id => `<div class="side ${id === rd.winner ? 'win' : 'lose'}"><span>${name(id)}<br><em class="jug">Tiró: ${B.esc(rd.players[id] || '')}</em></span>${rd.score && rd.score[id] != null && rd.score[id] !== '' ? `<span class="sc num">${B.esc(String(rd.score[id]))}</span>` : ''}</div>`).join('')}</div>`;
+      });
+      if (!g.done) h += `<div class="m prox"><div class="top"><small>Desempate · ${g.from}º a ${g.to}º</small>${badge('prox')}</div>${g.teams.map(id => `<div class="side"><span>${name(id)}</span></div>`).join('')}</div>`;
+    });
+    return h + '</div></section>';
+  }
+
   /* ---- partidos: un carril por mesa, en orden ---- */
   function vPartidos() {
     const cur = (state.fixture.filter(m => B.status(m) !== 'final').sort((x, y) => x.round - y.round)[0] || { round: B.ROUNDS }).round;
     const r = ronda == null ? cur : ronda;
     let h = `<div class="title"><div><h2>Par<em>tidos</em></h2><p class="sub">Cada mesa con sus partidos en orden.</p></div></div>
       <div class="pills">${[1, 2, 3].map(n => `<button data-ronda="${n}" class="${r === n ? 'on' : ''}"><span>Partido ${n}</span></button>`).join('')}<button data-ronda="0" class="${r === 0 ? 'on' : ''}"><span>Todos</span></button></div>
-      <p class="hint">Deslizá para ver las otras mesas →</p><div class="lanes">`;
+      ${msCards(B.standings(state))}<p class="hint">Deslizá para ver las otras mesas →</p><div class="lanes">`;
     for (let mesa = 1; mesa <= B.MESAS; mesa++) {
       const ms = state.fixture.filter(m => m.mesa === mesa && (!r || m.round === r)).sort((x, y) => x.round - y.round || seq(x) - seq(y));
       const left = ms.filter(m => B.status(m) !== 'final').length;

@@ -153,15 +153,37 @@
       if (w === y.team.id) return 1;
       return x.team.id - y.team.id;
     });
-    // muerte súbita: empate que cae justo en un corte de copa y no se resuelve por el partido entre ellos
+    /* muerte súbita: equipos empatados en todo (el partido entre ellos no lo resuelve).
+       Solo cuenta si el empate cambia algo: la entrada a una copa o el cruce de semis dentro de la copa.
+       Gris mientras falten partidos de la fase general; roja (confirmada) cuando ya se jugaron los 3.
+       Una muerte súbita confirmada se juega como partido de desempate: el ganador queda arriba. */
     const allPlayed = state.fixture.length > 0 && state.fixture.every(played);
-    CUTS.forEach(c => {
-      const x = list[c - 1], y = list[c];
-      if (!x || !y || !tied(x, y)) return;
-      const group = list.filter(r => tied(r, x));
-      const resolved = group.length === 2 && h2h.has(key(group[0].team.id, group[1].team.id));
-      if (!resolved && (allPlayed || state.fixture.some(played))) group.forEach(r => (r.ms = true));
-    });
+    const anyPlayed = state.fixture.some(played);
+    const role = pos => { const z = zoneOf(pos); if (!z) return 'afuera'; const i = pos - z.from; return z.id + (i === 0 || i === 3 ? '-sf1' : '-sf2'); };
+    const groups = [];
+    for (let i = 0; i < list.length;) {
+      let j = i + 1;
+      while (j < list.length && tied(list[i], list[j])) j++;
+      const g = list.slice(i, j);
+      const solved = g.length === 2 && h2h.has(key(g[0].team.id, g[1].team.id));
+      if (g.length > 1 && !solved && anyPlayed) {
+        const gkey = g.map(r => r.team.id).sort((x, y) => x - y).join('-');
+        const rounds = (allPlayed && state.muerte && state.muerte[gkey]) || [];
+        // los ganadores de cada ronda de desempate van quedando arriba
+        const placed = [];
+        rounds.forEach(rd => { const r = g.find(x => x.team.id === rd.winner && !placed.includes(x)); if (r) placed.push(r); });
+        const rest = g.filter(r => !placed.includes(r));
+        list.splice(i, g.length, ...placed, ...rest);
+        const from = i + 1 + placed.length;
+        const roles = new Set(rest.map((r, k) => role(from + k)));
+        if (rest.length > 1 && roles.size > 1) {
+          rest.forEach(r => (r.ms = allPlayed ? 'roja' : 'gris'));
+          groups.push({ key: gkey, teams: rest.map(r => r.team.id), from, to: from + rest.length - 1, confirmed: allPlayed, rounds });
+        } else if (rounds.length) groups.push({ key: gkey, teams: [], from: i + 1, to: j, confirmed: true, rounds, done: true });
+      }
+      i = j;
+    }
+    list.muerte = groups;
     return list;
   }
   const zoneOf = pos => COPAS.find(c => pos >= c.from && pos < c.from + 4) || null;
@@ -220,13 +242,13 @@
   }
 
   /* ---------- STORE: simulación en el navegador (después: Supabase) ---------- */
-  const LS_KEY = 'labundes-torneo-v4';
+  const LS_KEY = 'labundes-torneo-v5';
   function initialState() {
     const teams = TEAMS_SEED.map((t, i) => ({ id: i + 1, players: t.players.slice(), g: t.g, ok: false }));
     const state = { teams, fixture: [], copas: null, updated: Date.now() };
     state.fixture = drawFixture(teams, 20261211);
     // estado de ejemplo: los 3 partidos jugados y las copas armadas sin resultados
-    const R = rng(1211);
+    const R = rng(7);
     state.fixture.forEach(m => { [m.sa, m.sb] = randomResult(R); });
     state.copas = buildCopas(state); // copas armadas con la tabla final, sin jugar
     teams.forEach(t => (t.ok = true));
