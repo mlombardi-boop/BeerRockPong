@@ -220,15 +220,15 @@
   }
 
   /* ---------- STORE: simulación en el navegador (después: Supabase) ---------- */
-  const LS_KEY = 'labundes-torneo-v3';
+  const LS_KEY = 'labundes-torneo-v4';
   function initialState() {
     const teams = TEAMS_SEED.map((t, i) => ({ id: i + 1, players: t.players.slice(), g: t.g, ok: false }));
     const state = { teams, fixture: [], copas: null, updated: Date.now() };
     state.fixture = drawFixture(teams, 20261211);
-    // estado de ejemplo para la simulación: fase general jugada y semis de copa cargadas
+    // estado de ejemplo: los 3 partidos jugados y las copas armadas sin resultados
     const R = rng(1211);
-    state.fixture.forEach(m => { if (m.round < 3) [m.sa, m.sb] = randomResult(R); });
-    [1, 2, 3].forEach(mesa => { const m = state.fixture.find(x => x.round === 3 && x.mesa === mesa); if (m) m.live = true; });
+    state.fixture.forEach(m => { [m.sa, m.sb] = randomResult(R); });
+    state.copas = buildCopas(state); // copas armadas con la tabla final, sin jugar
     teams.forEach(t => (t.ok = true));
     return state;
   }
