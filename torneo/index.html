@@ -43,19 +43,19 @@
   /* ---- tabla general ---- */
   function vTabla() {
     const rk = B.standings(state);
-    let h = `<div class="title"><div><h2>Tabla <em>general</em></h2><p class="sub">Partidos ganados, después puntos. Si sigue el empate, cuenta el partido entre ellos.</p></div></div><p class="hint">Deslizá la tabla para ver PJ, PG, PP y vasos →</p>
-      <div class="tbl-wrap"><table class="tbl num"><thead><tr><th class="pos">#</th><th class="team">Equipo</th><th>PJ</th><th>PG</th><th>PP</th><th>Vasos</th><th class="pts">Pts</th></tr></thead><tbody>`;
+    let h = `<div class="title"><div><h2>Tabla <em>general</em></h2><p class="sub">3 puntos por ganar, 0 por perder. Si empatan en puntos, desempata la diferencia de vasos y después el partido entre ellos.</p></div></div><p class="hint">Deslizá la tabla para ver PJ, PG y PP →</p>
+      <div class="tbl-wrap"><table class="tbl num"><thead><tr><th class="pos">#</th><th class="team">Equipo</th><th>PJ</th><th>PG</th><th>PP</th><th class="dif">Dif</th><th class="pts">Pts</th></tr></thead><tbody>`;
     rk.forEach((r, i) => {
       const pos = i + 1, z = B.zoneOf(pos);
       h += `<tr class="${B.CUTS.includes(pos) ? 'cut' : ''}" style="--z:${z ? z.color : 'transparent'}">
         <td class="pos">${pos}</td>
         <td class="team">${name(r.team.id)}${r.ms ? '<span class="ms">Muerte súbita</span>' : ''}</td>
-        <td class="st">${r.pj}</td><td class="st">${r.pg}</td><td class="st">${r.pp}</td><td class="st">${r.vasos}</td>
-        <td class="pts${r.pts < 0 ? ' neg' : ''}">${r.pts > 0 ? '+' : ''}${r.pts}</td></tr>`;
+        <td class="st">${r.pj}</td><td class="st">${r.pg}</td><td class="st">${r.pp}</td><td class="dif${r.dif < 0 ? ' neg' : ''}">${r.dif > 0 ? '+' : ''}${r.dif}</td>
+        <td class="pts">${r.pts}</td></tr>`;
     });
     h += `</tbody></table></div>
       <div class="legend">${B.COPAS.map(c => `<span style="--z:${c.color}"><i></i>${c.name} · ${c.from}º a ${c.from + 3}º</span>`).join('')}</div>
-      <p class="foot">Muerte súbita: empate en un corte de copa, se define en la mesa.</p>`;
+      <p class="foot">Dif: diferencia de vasos, +1 por vaso en pie del ganador y +2 extra si gana 6-0; el perdedor resta lo mismo. Muerte súbita: empate en un corte de copa, se define en la mesa.</p>`;
     return h;
   }
 

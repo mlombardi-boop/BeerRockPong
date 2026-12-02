@@ -82,9 +82,11 @@ table.tbl{border-collapse:separate;border-spacing:0;width:100%;min-width:640px}
 .tbl .team{text-align:left;font-weight:600;font-size:14.5px;width:100%}
 .tbl .team .ms{margin-left:8px}
 .tbl td.st{font-family:var(--f-label);font-weight:600;font-size:17px;width:44px;color:var(--ink-2)}
-.tbl .pts{position:sticky;right:0;background:var(--card);font-family:var(--f-title);font-size:26px;color:var(--red);width:60px;box-shadow:-8px 0 8px -8px rgba(0,0,0,.25)}
+.tbl .pts{position:sticky;right:0;background:var(--card);font-family:var(--f-title);font-size:28px;color:var(--red);width:60px;min-width:60px}
 .tbl thead .pts{background:var(--ink);color:#E6DFD2;font-family:var(--f-label);font-size:12px}
-.tbl .pts.neg{color:#9C958A}
+.tbl .dif{position:sticky;right:60px;background:var(--card);font-family:var(--f-label);font-weight:700;font-size:18px;width:56px;color:var(--ink);box-shadow:-8px 0 8px -8px rgba(0,0,0,.25)}
+.tbl thead .dif{background:var(--ink);color:#E6DFD2;font-size:12px}
+.tbl .dif.neg{color:#9C958A}
 .tbl tr.cut td{border-bottom:3px solid var(--ink)}
 .tbl tbody tr:last-child td{border-bottom:0}
 .ms{display:inline-block;transform:skewX(-12deg);background:var(--red);color:#fff;font-family:var(--f-label);font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:1px 7px;vertical-align:2px}
