@@ -120,9 +120,10 @@
   }
 
   /* ---------- puntaje y tabla ---------- */
-  /* 3 puntos por victoria + bonus: 1 por vaso en pie y 1 más si gana 6-0. El perdedor suma 0. */
+  /* 3 puntos por victoria. +/−: el ganador suma 1 por vaso en pie (+1 de bonus si gana 6-0)
+     y el perdedor resta 1 por cada vaso que le quedó en pie al rival. Pts = 3 × PG + (+/−). */
   const PTS_WIN = 3;
-  const score = rem => ({ w: rem + (rem === 6 ? 1 : 0), l: 0 });
+  const score = rem => ({ w: rem + (rem === 6 ? 1 : 0), l: -rem });
   const played = m => m && m.sa != null && m.sb != null;
   const winner = m => (played(m) ? (m.sa > m.sb ? m.a : m.b) : null);
   const loser = m => (played(m) ? (m.sa > m.sb ? m.b : m.a) : null);
@@ -136,7 +137,7 @@
     state.fixture.filter(played).forEach(m => {
       const w = rows.get(winner(m)), l = rows.get(loser(m)), s = score(rem(m));
       w.pj++; w.pg++; w.vasos += rem(m); w.bonus += rem(m) === 6 ? 1 : 0; w.dif += s.w; w.pts += PTS_WIN + s.w;
-      l.pj++; l.pp++;
+      l.pj++; l.pp++; l.vasos -= rem(m); l.dif += s.l; l.pts += s.l;
       h2h.set(key(m.a, m.b), winner(m));
     });
     const list = [...rows.values()];

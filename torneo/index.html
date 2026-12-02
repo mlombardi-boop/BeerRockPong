@@ -50,13 +50,13 @@
       h += `<tr class="${B.CUTS.includes(pos) ? 'cut' : ''}" style="--z:${z ? z.color : 'transparent'}">
         <td class="pos">${pos}</td>
         <td class="team">${r.ms ? '<span class="ms">Muerte súbita</span>' : ''}${name(r.team.id)}</td>
-        <td class="st">${r.pj}</td><td class="st">${r.pg}</td><td class="st">${r.pp}</td><td class="st">${r.vasos}</td><td class="st">${r.bonus}</td>
-        <td class="dif">${r.dif > 0 ? '+' : ''}${r.dif}</td>
-        <td class="pts">${r.pts}</td></tr>`;
+        <td class="st">${r.pj}</td><td class="st">${r.pg}</td><td class="st">${r.pp}</td><td class="st">${r.vasos > 0 ? '+' : ''}${r.vasos}</td><td class="st">${r.bonus}</td>
+        <td class="dif${r.dif < 0 ? ' neg' : ''}">${r.dif > 0 ? '+' : ''}${r.dif}</td>
+        <td class="pts${r.pts < 0 ? ' neg' : ''}">${r.pts}</td></tr>`;
     });
     h += `</tbody></table></div>
       <div class="legend">${B.COPAS.map(c => `<span style="--z:${c.color}"><i></i>${c.name} · ${c.from}º a ${c.from + 3}º</span>`).join('')}</div>
-      <div class="rules"><b>Puntaje</b><span><strong>3 puntos</strong> por victoria</span><span><strong>+1</strong> por cada vaso en pie</span><span><strong>+1</strong> si ganan 6-0</span><span>+/− = vasos + bonus</span>
+      <div class="rules"><b>Puntaje</b><span><strong>3 puntos</strong> por victoria</span><span><strong>+1</strong> por cada vaso en pie</span><span><strong>−1</strong> por cada vaso en pie del rival si perdés</span><span><strong>+1</strong> si ganan 6-0</span><span>+/− = vasos + bonus</span>
         <p>Si hay empate en todos los aspectos: <strong>muerte súbita</strong>, un vaso, una persona.</p></div>`;
     return h;
   }
