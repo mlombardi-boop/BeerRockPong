@@ -257,3 +257,10 @@ button.ms{border:0;cursor:pointer;font-family:var(--f-label)}
 /* mesa editable en el admin */
 .mesa-sel{display:flex;align-items:center;gap:6px;font-family:var(--f-label);font-weight:700;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .mesa-sel select{font:inherit;font-size:15px;letter-spacing:0;border:1px solid var(--line);border-radius:6px;padding:2px 6px;background:#fff;color:var(--ink)}
+
+/* aviso importante */
+.alert{display:flex;align-items:center;gap:10px;background:var(--red);color:#fff;border-radius:10px;padding:8px 12px;margin:0 0 10px;font-weight:600;font-size:14px;line-height:1.25}
+.alert b{flex:none;transform:skewX(-12deg);background:var(--ink);font-family:var(--f-label);font-weight:700;font-size:12px;letter-spacing:.1em;text-transform:uppercase;padding:2px 8px}
+/* W.O. discreto en el admin */
+.wo-link{border:0;background:transparent;color:var(--muted);font-family:var(--f-label);font-weight:700;font-size:13px;letter-spacing:.06em;text-decoration:underline;padding:4px 2px;margin-left:auto}
+.wo-q{font-family:var(--f-label);font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}

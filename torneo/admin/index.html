@@ -73,6 +73,7 @@
   const badge = st => `<span class="st-b ${st}"><span>${ST[st]}</span></span>`;
   const seq = m => m.turno || +m.id.split('-')[1];
   let copa = 'oro';
+  let woOpen = null;
 
   /* ---- 1. Check de equipos: una fila por equipo ---- */
   function vEquipos() {
@@ -99,7 +100,10 @@
         <span class="nm">${name(m.b)}</span><input type="number" inputmode="numeric" min="0" max="6" data-s="b" value="${m.sb ?? ''}" aria-label="Vasos en pie de ${name(m.b)}">
       </div>
       <div class="act"><button class="btn sm red" data-save="${m.id}">${st === 'final' ? 'Corregir' : 'Guardar'}</button>
-        ${st !== 'final' ? `<button class="btn sm ${st === 'juego' ? '' : 'ghost'}" data-live="${m.id}">${st === 'juego' ? 'Sacar de juego' : 'En juego'}</button>` : ''}
+        ${st !== 'final' ? `<button class="btn sm ${st === 'juego' ? '' : 'ghost'}" data-live="${m.id}">${st === 'juego' ? 'Sacar de juego' : 'En juego'}</button>
+          ${woOpen === m.id
+            ? `<span class="wo-q">¿Quién no vino?</span><button class="btn xs ghost" data-wo="${m.id}" data-absent="a">${B.esc(B.teamName(state, m.a).split(' · ')[0])}</button><button class="btn xs ghost" data-wo="${m.id}" data-absent="b">${B.esc(B.teamName(state, m.b).split(' · ')[0])}</button>`
+            : `<button class="wo-link" data-wo-open="${m.id}">W.O.</button>`}` : m.wo ? '<span class="wo-q">W.O.</span>' : ''}
         <span class="err" data-err="${m.id}"></span></div>
     </div>`;
   }
@@ -219,6 +223,13 @@
       save('Desempate guardado'); render(); return;
     }
     if (b.dataset.msUndo) { const r = state.muerte && state.muerte[b.dataset.msUndo]; if (r) r.pop(); if (state.copas && !B.copaMatches(state).some(B.played)) state.copas = B.buildCopas(state); save('Desempate deshecho'); render(); return; }
+    if (b.dataset.woOpen) { woOpen = woOpen === b.dataset.woOpen ? null : b.dataset.woOpen; render(); return; }
+    if (b.dataset.wo) {
+      // no se presentó: pierde 6-0
+      const m = findMatch(b.dataset.wo), abs = b.dataset.absent;
+      m.sa = abs === 'a' ? 0 : 6; m.sb = abs === 'b' ? 0 : 6; m.wo = m[abs]; m.live = false; woOpen = null;
+      B.resolveCopas(state); save('W.O. cargado: 6-0'); render(); return;
+    }
     if (b.dataset.live) {
       const m = findMatch(b.dataset.live); m.live = !m.live;
       save(m.live ? 'Partido en juego' : 'Partido sacado de juego'); render(); return;
@@ -233,7 +244,7 @@
       const a = sa === '' ? NaN : Number(sa), c = sb === '' ? NaN : Number(sb);
       const err = B.validResult(a, c);
       if (err) { card.querySelector(`[data-err="${id}"]`).textContent = err; return; }
-      const m = findMatch(id); m.sa = a; m.sb = c; m.live = false;
+      const m = findMatch(id); m.sa = a; m.sb = c; m.live = false; delete m.wo;
       B.resolveCopas(state); save('Resultado guardado'); render(); return;
     }
     const act = b.dataset.act; if (!act) return;
@@ -242,7 +253,7 @@
     if (act === 'sortear') { state.fixture = B.drawFixture(state.teams); state.copas = null; state.muerte = {}; save('Fixture sorteado'); }
     if (act === 'simGeneral') { B.simulateGeneral(state); save('Fase general simulada'); }
     if (act === 'simCopas') { B.simulateCopas(state); save('Copas simuladas'); }
-    if (act === 'borrar') { state.fixture.forEach(m => { m.sa = null; m.sb = null; m.live = false; }); state.copas = null; state.muerte = {}; save('Resultados borrados'); }
+    if (act === 'borrar') { state.fixture.forEach(m => { m.sa = null; m.sb = null; m.live = false; delete m.wo; }); state.copas = null; state.muerte = {}; save('Resultados borrados'); }
     if (act === 'salir') { try { sessionStorage.removeItem(SESSION_KEY); } catch (err) {} location.reload(); return; }
     render();
   });

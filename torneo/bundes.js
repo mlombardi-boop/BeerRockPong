@@ -206,7 +206,8 @@
       while (j < list.length && tied(list[i], list[j])) j++;
       const g = list.slice(i, j);
       const solved = g.length === 2 && h2h.has(key(g[0].team.id, g[1].team.id));
-      if (g.length > 1 && !solved && anyPlayed) {
+      // solo entre equipos que ya jugaron y llevan la misma cantidad de partidos
+      if (g.length > 1 && !solved && anyPlayed && g.every(r => r.pj > 0 && r.pj === g[0].pj)) {
         const gkey = g.map(r => r.team.id).sort((x, y) => x - y).join('-');
         const rounds = (allPlayed && state.muerte && state.muerte[gkey]) || [];
         // los ganadores de cada ronda de desempate van quedando arriba
