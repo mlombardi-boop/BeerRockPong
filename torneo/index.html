@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#D6162E">
+<title>La Bundes · Torneo</title>
+<link rel="icon" href="/torneo/escudo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/torneo/bundes.css">
+</head>
+<body>
+<header class="head"><div class="wrap">
+  <img src="/torneo/escudo.svg" alt="Escudo de La Bundes">
+  <h1>LA BUNDES</h1>
+</div></header>
+<nav class="tabs" aria-label="Secciones"><div class="wrap" role="tablist">
+  <button data-tab="tabla" class="on" role="tab">Tabla general</button>
+  <button data-tab="partidos" role="tab">Partidos</button>
+  <button data-tab="copas" role="tab">Copas</button>
+</div></nav>
+<main class="wrap">
+  <div class="sim"><span class="tag red"><span>Simulación</span></span><span>Datos de prueba hasta el viernes 11/12.</span></div>
+  <div id="view"></div>
+</main>
+
+<script src="/torneo/bundes.js"></script>
+<script>
+(() => {
+  const B = window.Bundes;
+  let state = B.Store.load();
+  let tab = (location.hash || '').slice(1);
+  if (!['tabla', 'partidos', 'copas'].includes(tab)) tab = 'tabla';
+  const $ = s => document.querySelector(s);
+  const name = id => B.esc(B.teamName(state, id));
+
+  function vTabla() {
+    const rk = B.standings(state);
+    let h = `<h2>Tabla general</h2><p class="sub">Partidos ganados, después puntos. Si sigue el empate, cuenta el partido entre ellos.</p>
+      <div class="tbl"><div class="row hd"><span class="pos">#</span><span class="names">Equipo</span><span class="stats"><span>PJ</span><span>PG</span><span>PP</span><span>Vas</span><span>Pts</span></span></div>`;
+    rk.forEach((r, i) => {
+      const pos = i + 1, z = B.zoneOf(pos);
+      const cut = B.CUTS.includes(pos);
+      h += `<div class="row${cut ? ' cut' : ''}" style="--z:${z ? z.color : 'transparent'}">
+        <span class="pos num">${pos}</span>
+        <span class="names">${name(r.team.id)}${r.ms ? '<br><span class="ms">Muerte súbita</span>' : ''}</span>
+        <span class="stats num"><span>${r.pj}</span><span>${r.pg}</span><span>${r.pp}</span><span>${r.vasos}</span><span class="pts${r.pts < 0 ? ' neg' : ''}">${r.pts > 0 ? '+' : ''}${r.pts}</span></span>
+      </div>`;
+    });
+    h += `</div><div class="legend" style="margin-top:10px">${B.COPAS.map(c => `<span style="--z:${c.color}"><i></i>${c.name} · ${c.from}º a ${c.from + 3}º</span>`).join('')}</div>
+      <p class="sub" style="margin-top:8px">PJ jugados · PG ganados · PP perdidos · Vas vasos en pie · Pts puntos. Muerte súbita: empate en un corte de copa, se define en la mesa.</p>`;
+    return h;
+  }
+  function matchCard(m, meta) {
+    const done = B.played(m);
+    const w = B.winner(m);
+    const side = (id, sc) => {
+      const cls = !done ? '' : id === w ? ' win' : ' lose';
+      return `<div class="side${cls}"><span class="nm">${name(id)}</span>${done ? `<span class="sc num">${sc}</span>` : ''}</div>`;
+    };
+    const right = done ? `<div class="meta">Final</div>` : `<div class="meta">${meta || 'Mesa'}<b>${m.mesa || '–'}</b></div>`;
+    return `<div class="match">${'<div class="sides">' + side(m.a, m.sa) + side(m.b, m.sb) + '</div>'}${right}</div>`;
+  }
+  function vPartidos() {
+    let h = `<h2>Partidos</h2><p class="sub">Si no se jugó, muestra la mesa. Si se jugó, el resultado con el ganador destacado.</p>`;
+    for (let r = 1; r <= B.ROUNDS; r++) {
+      const ms = state.fixture.filter(m => m.round === r).sort((x, y) => +x.id.split('-')[1] - +y.id.split('-')[1]);
+      h += `<section class="section block"><h3><span class="tag red"><span>Partido ${r}</span></span></h3><div class="grid-m">${ms.map(m => matchCard(m)).join('')}</div></section>`;
+    }
+    return h;
+  }
+  function copaMatch(m, label) {
+    if (m.a == null || m.b == null) {
+      return `<div class="match"><div class="sides"><div class="side lose"><span class="nm">A definir</span></div><div class="side lose"><span class="nm">A definir</span></div></div><div class="meta">${label}</div></div>`;
+    }
+    const done = B.played(m), w = B.winner(m);
+    const side = (id, sc) => `<div class="side${!done ? '' : id === w ? ' win' : ' lose'}"><span class="nm">${name(id)}</span>${done ? `<span class="sc num">${sc}</span>` : ''}</div>`;
+    return `<div class="match"><div class="sides">${side(m.a, m.sa)}${side(m.b, m.sb)}</div><div class="meta">${label}</div></div>`;
+  }
+  function vCopas() {
+    let h = `<h2>Copas</h2><p class="sub">Oro del 1º al 4º, Plata del 5º al 8º y Bronce del 9º al 12º. Semis 1º vs 4º y 2º vs 3º, y final.</p>`;
+    if (!state.copas) return h + `<div class="empty">Las copas se arman cuando termina la fase general.</div>`;
+    h += '<div class="copas-grid">';
+    B.COPAS.forEach(c => {
+      const k = state.copas[c.id];
+      const champ = B.winner(k.f);
+      h += `<div class="copa" style="--c:${c.color}"><h3>${c.name}</h3>
+        <div class="stage">Semis</div><div class="grid-m" style="grid-template-columns:1fr">${copaMatch(k.sf1, '1 vs 4')}${copaMatch(k.sf2, '2 vs 3')}</div>
+        <div class="stage">Final</div>${copaMatch(k.f, 'Final')}
+        <div class="stage">Campeón</div>${champ != null ? `<div class="champ"><small>Campeón ${c.name}</small><b>${name(champ)}</b></div>` : '<div class="empty" style="padding:10px">A definir</div>'}
+      </div>`;
+    });
+    return h + '</div>';
+  }
+  function render() {
+    document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+    $('#view').innerHTML = { tabla: vTabla, partidos: vPartidos, copas: vCopas }[tab]();
+  }
+  document.querySelector('.tabs').addEventListener('click', e => {
+    const b = e.target.closest('button[data-tab]'); if (!b) return;
+    tab = b.dataset.tab; history.replaceState(null, '', '#' + tab); render();
+  });
+  B.Store.subscribe(s => { state = s; render(); });
+  setInterval(() => { const s = B.Store.load(); if (s.updated !== state.updated) { state = s; render(); } }, 5000);
+  render();
+})();
+</script>
+</body>
+</html>

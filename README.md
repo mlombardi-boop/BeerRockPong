@@ -27,3 +27,9 @@ Web de BundesBirra, Liga Argentina de Beerpong: https://bundesbirra.vercel.app (
 
 - `flyer/flyer-post.html`: plantilla del flier para Instagram (1080 × 1350). Para una nueva edición se cambian los textos del bloque `DATOS` al final del archivo.
 - `flyer/flyer-post.png`: el flier exportado en alta (2160 × 2700). Se regenera con `python3 flyer/exportar.py`.
+
+## Torneo (página oculta)
+
+- `/torneo/`: tabla general, partidos y copas de La Bundes. No tiene link en el menú y no se indexa.
+- `/torneo/admin/`: panel de organizadores (clave compartida): check de equipos, resultados, copas, sorteo y simulación.
+- `torneo/bundes.js`: equipos, sorteo, puntaje, tabla y copas. Por ahora los datos se guardan en el navegador (simulación); para compartirlos en vivo se reemplaza el bloque `Store` por Supabase.

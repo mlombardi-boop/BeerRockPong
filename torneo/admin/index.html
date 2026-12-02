@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#D6162E">
+<title>La Bundes · Admin</title>
+<link rel="icon" href="/torneo/escudo.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/torneo/bundes.css">
+</head>
+<body>
+<header class="head"><div class="wrap">
+  <img src="/torneo/escudo.svg" alt="Escudo de La Bundes">
+  <h1>LA BUNDES</h1>
+  <span class="tag"><span>Admin</span></span>
+</div></header>
+
+<div id="login" class="wrap" hidden>
+  <form class="login" id="loginForm">
+    <h2>Panel de organizadores</h2>
+    <input class="field" id="pass" type="password" autocomplete="current-password" placeholder="Clave" aria-label="Clave">
+    <button class="btn red" type="submit">Entrar</button>
+    <div class="err" id="loginErr" role="alert"></div>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <nav class="tabs" aria-label="Secciones del admin"><div class="wrap" role="tablist">
+    <button data-tab="equipos" class="on" role="tab">Equipos</button>
+    <button data-tab="general" role="tab">Fase general</button>
+    <button data-tab="copas" role="tab">Copas</button>
+    <button data-tab="ajustes" role="tab">Ajustes</button>
+  </div></nav>
+  <main class="wrap">
+    <div class="sim"><span class="tag red"><span>Simulación</span></span><span>Los cambios se guardan en este navegador. La página pública los ve en vivo si está abierta en el mismo navegador.</span></div>
+    <div id="view"></div>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="/torneo/bundes.js"></script>
+<script>
+(() => {
+  const B = window.Bundes;
+  const $ = s => document.querySelector(s);
+  // Clave compartida (simulación). Con Supabase se valida en la base y deja de estar en la página.
+  const CLAVE_SHA256 = 'a3a9aa138f191784f4f380c889865cfbfdb183a1b4924daa670da0158e72136c';
+  const SESSION_KEY = 'labundes-admin';
+
+  async function sha256(t) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+  function isIn() { try { return sessionStorage.getItem(SESSION_KEY) === '1'; } catch (e) { return false; } }
+  function showApp() { $('#login').hidden = true; $('#app').hidden = false; render(); }
+  $('#loginForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const ok = (await sha256($('#pass').value.trim())) === CLAVE_SHA256;
+    if (!ok) { $('#loginErr').textContent = 'Clave incorrecta.'; return; }
+    try { sessionStorage.setItem(SESSION_KEY, '1'); } catch (err) {}
+    showApp();
+  });
+
+  let state = B.Store.load();
+  let tab = 'equipos';
+  const name = id => B.esc(B.teamName(state, id));
+  let tt; const toast = t => { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(tt); tt = setTimeout(() => (el.hidden = true), 2400); };
+  const save = msg => { B.Store.save(state); if (msg) toast(msg); };
+
+  /* ---- 1. Check de equipos ---- */
+  function vEquipos() {
+    const ok = state.teams.filter(t => t.ok).length;
+    let h = `<div class="toolbar" style="justify-content:space-between;margin-bottom:12px"><h2>Check de equipos</h2><span class="counter num">${ok}/16 <small style="font-family:var(--f-label);font-size:16px">confirmados</small></span></div><div class="section">`;
+    state.teams.forEach(t => {
+      h += `<div class="card${t.ok ? ' okd' : ''}"><div class="ch"><b>Equipo ${t.id}</b>
+        <button class="btn sm ${t.ok ? 'ok' : 'ghost'}" data-ok="${t.id}">${t.ok ? '✓ OK' : 'OK'}</button></div>
+        ${t.players.map((p, i) => `<input class="field" data-team="${t.id}" data-i="${i}" value="${B.esc(p)}" aria-label="Integrante ${i + 1} del equipo ${t.id}" ${t.ok ? 'disabled' : ''}>`).join('')}
+      </div>`;
+    });
+    return h + '</div>';
+  }
+
+  /* ---- formulario de resultado (fase general y copas) ---- */
+  function resForm(m, label) {
+    const has = B.played(m);
+    return `<div class="card" data-form="${m.id}">
+      <div class="ch"><span class="tag ${has ? 'ok' : ''}"><span>${label}</span></span>${has ? '<span class="saved">Cargado</span>' : ''}</div>
+      <div class="res">
+        <span class="nm">${name(m.a)}</span><input type="number" inputmode="numeric" min="0" max="6" data-s="a" value="${m.sa ?? ''}" aria-label="Vasos en pie de ${name(m.a)}">
+        <span class="nm">${name(m.b)}</span><input type="number" inputmode="numeric" min="0" max="6" data-s="b" value="${m.sb ?? ''}" aria-label="Vasos en pie de ${name(m.b)}">
+      </div>
+      <div class="toolbar"><button class="btn sm red" data-save="${m.id}">Guardar</button><span class="err" data-err="${m.id}"></span></div>
+    </div>`;
+  }
+  const findMatch = id => state.fixture.find(m => m.id === id) || B.copaMatches(state).find(m => m.id === id);
+
+  /* ---- 2. Resultados de la fase general ---- */
+  function vGeneral() {
+    const done = state.fixture.filter(B.played).length;
+    let h = `<h2>Fase general</h2><p class="sub">${done}/${state.fixture.length} partidos cargados. Vasos en pie del ganador contra 0 del perdedor.</p>`;
+    for (let r = 1; r <= B.ROUNDS; r++) {
+      const ms = state.fixture.filter(m => m.round === r).sort((x, y) => +x.id.split('-')[1] - +y.id.split('-')[1]);
+      h += `<section class="section"><h3 style="margin:0"><span class="tag red"><span>Partido ${r}</span></span></h3>${ms.map(m => resForm(m, 'Mesa ' + m.mesa)).join('')}</section>`;
+    }
+    return h;
+  }
+
+  /* ---- 3. Resultados de copas ---- */
+  function vCopas() {
+    const pend = state.fixture.filter(m => !B.played(m)).length;
+    let h = `<h2>Copas</h2><p class="sub">${pend ? `Faltan ${pend} partidos de la fase general.` : 'Fase general completa.'} Las copas se arman con la tabla en el momento de tocar el botón.</p>
+      <div class="toolbar" style="margin-bottom:14px"><button class="btn red" data-act="armar">${state.copas ? 'Volver a armar copas con la tabla actual' : 'Armar copas con la tabla actual'}</button></div>`;
+    if (!state.copas) return h + '<div class="empty">Todavía no se armaron las copas.</div>';
+    B.COPAS.forEach(c => {
+      const k = state.copas[c.id];
+      h += `<section class="section copa" style="--c:${c.color}"><h3>${c.name}</h3>${resForm(k.sf1, 'Semi 1 vs 4')}${resForm(k.sf2, 'Semi 2 vs 3')}
+        ${k.f.a != null && k.f.b != null ? resForm(k.f, 'Final') : '<div class="empty">La final se habilita cuando terminan las dos semis.</div>'}
+        ${B.winner(k.f) != null ? `<div class="champ"><small>Campeón ${c.name}</small><b>${name(B.winner(k.f))}</b></div>` : ''}</section>`;
+    });
+    return h;
+  }
+
+  /* ---- 4. Ajustes y simulación ---- */
+  function vAjustes() {
+    return `<h2>Ajustes</h2>
+      <section class="section card"><b style="font-family:var(--f-title);font-size:24px;font-weight:400">Fixture</b>
+        <p class="sub" style="margin:0">Sortea los 24 partidos de la fase general maximizando los cruces mujeres contra varones. Borra los resultados cargados y las copas.</p>
+        <div class="toolbar"><button class="btn red" data-act="sortear" data-confirm="Tocá de nuevo para sortear">Sortear fixture</button></div></section>
+      <section class="section card"><b style="font-family:var(--f-title);font-size:24px;font-weight:400">Simulación</b>
+        <p class="sub" style="margin:0">Para probar antes del torneo. Carga resultados al azar en los partidos que falten.</p>
+        <div class="toolbar"><button class="btn" data-act="simGeneral">Simular fase general</button><button class="btn" data-act="simCopas">Simular copas</button>
+        <button class="btn ghost" data-act="borrar" data-confirm="Tocá de nuevo para borrar">Borrar resultados</button></div></section>
+      <section class="section"><div class="toolbar"><a class="btn ghost" href="/torneo/" target="_blank" rel="noopener" style="text-decoration:none">Ver página pública</a><button class="btn ghost" data-act="salir">Salir</button></div></section>`;
+  }
+
+  function render() {
+    document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+    $('#view').innerHTML = { equipos: vEquipos, general: vGeneral, copas: vCopas, ajustes: vAjustes }[tab]();
+  }
+
+  // confirmación con doble toque
+  let armed = null, armedT;
+  function needsConfirm(btn) {
+    if (!btn.dataset.confirm) return false;
+    if (armed === btn.dataset.act) { armed = null; return false; }
+    armed = btn.dataset.act; btn.dataset.label = btn.textContent; btn.textContent = btn.dataset.confirm; btn.classList.add('warn');
+    clearTimeout(armedT); armedT = setTimeout(() => { armed = null; render(); }, 3000);
+    return true;
+  }
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.tab) { tab = b.dataset.tab; render(); return; }
+    if (b.dataset.ok) {
+      const t = state.teams.find(x => x.id === +b.dataset.ok); t.ok = !t.ok;
+      save(t.ok ? `Equipo ${t.id} confirmado` : `Equipo ${t.id} editable`); render(); return;
+    }
+    if (b.dataset.save) {
+      const id = b.dataset.save, card = document.querySelector(`[data-form="${id}"]`);
+      const sa = card.querySelector('[data-s="a"]').value, sb = card.querySelector('[data-s="b"]').value;
+      const a = sa === '' ? NaN : Number(sa), c = sb === '' ? NaN : Number(sb);
+      const err = B.validResult(a, c);
+      if (err) { card.querySelector(`[data-err="${id}"]`).textContent = err; return; }
+      const m = findMatch(id); m.sa = a; m.sb = c;
+      B.resolveCopas(state); save('Resultado guardado'); render(); return;
+    }
+    const act = b.dataset.act; if (!act) return;
+    if (needsConfirm(b)) return;
+    if (act === 'armar') { state.copas = B.buildCopas(state); save('Copas armadas con la tabla actual'); }
+    if (act === 'sortear') { state.fixture = B.drawFixture(state.teams); state.copas = null; save('Fixture sorteado'); }
+    if (act === 'simGeneral') { B.simulateGeneral(state); save('Fase general simulada'); }
+    if (act === 'simCopas') { B.simulateCopas(state); save('Copas simuladas'); }
+    if (act === 'borrar') { state.fixture.forEach(m => { m.sa = null; m.sb = null; }); state.copas = null; save('Resultados borrados'); }
+    if (act === 'salir') { try { sessionStorage.removeItem(SESSION_KEY); } catch (err) {} location.reload(); return; }
+    render();
+  });
+  // nombres: se guardan al salir del campo
+  document.addEventListener('change', e => {
+    const f = e.target.closest('input[data-team]'); if (!f) return;
+    const t = state.teams.find(x => x.id === +f.dataset.team); t.players[+f.dataset.i] = f.value.trim();
+    save('Nombre guardado');
+  });
+  B.Store.subscribe(s => { state = s; if (!$('#app').hidden && !document.activeElement.matches('input')) render(); });
+
+  if (isIn()) showApp(); else $('#login').hidden = false;
+})();
+</script>
+</body>
+</html>

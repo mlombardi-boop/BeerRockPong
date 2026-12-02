@@ -1,0 +1,263 @@
+/* La Bundes · lógica del torneo y almacenamiento.
+   Hoy los datos viven en el navegador (localStorage) como simulación.
+   Cuando se conecte Supabase, solo cambia el bloque STORE: el resto queda igual. */
+(function () {
+  'use strict';
+
+  /* ---------- equipos (planilla "Bundesbirra · Inscriptos 1ª edición") ----------
+     g: género interno, solo para el sorteo. No se muestra en ningún lado. */
+  const TEAMS_SEED = [
+    { players: ['El Ave Vallve', 'Chona Guevara', 'Guty Bacigaluppi'], g: 'v' },
+    { players: ['Juan Ahuad', 'Santiago Molina', 'Juampi Alva'], g: 'v' },
+    { players: ['Marcos de Iriondo', 'Kikín Balparda', 'Santiago Bustos Fernandez'], g: 'v' },
+    { players: ['Sofía Derudder', 'Juana Subirá', 'Violeta Sarkany'], g: 'm' },
+    { players: ['Francisco Vacas', 'Luigi Miranda', 'Balta Allende'], g: 'v' },
+    { players: ['Valentina Elías Ongania', 'Valeria Citro', 'Lourdes De Roia'], g: 'm' },
+    { players: ['Francisco Arning', 'Joaquín Raffinetti', 'Martín Viggiano'], g: 'v' },
+    { players: ['Felipe Gahan', 'Juan Mazzuca', 'Francisco Pichon'], g: 'v' },
+    { players: ['Fresa Garoby', 'Ignacio Morandini', 'Nacho Acosta'], g: 'v' },
+    { players: ['Fela Menendez', 'Nano Alliati', 'Teo Barclay'], g: 'v' },
+    { players: ['Martina Zanetti', 'Mora Iwan', 'Fátima Castaño'], g: 'm' },
+    { players: ['Francisca Estrella', 'Julieta Marina', 'Lucía Bertone'], g: 'm' },
+    { players: ['Madeleine Fanton', 'Ariana Balbo', 'Paz Bavio'], g: 'm' },
+    { players: ['Bauti Peña', 'Matías Peña', 'Fede Gavaldá'], g: 'v' },
+    { players: ['Josefina Girini', 'Clara Taiana', 'Maia Tezanos Pinto'], g: 'm' },
+    { players: ['Paula Oberst', 'Lucrecia Ureta', 'Delfina Cicerchia'], g: 'm' },
+  ];
+
+  const MESAS = 3;
+  const ROUNDS = 3;
+  const COPAS = [
+    { id: 'oro', name: 'Copa Oro', from: 1, color: '#C9A227' },
+    { id: 'plata', name: 'Copa Plata', from: 5, color: '#9AA3AD' },
+    { id: 'bronce', name: 'Copa Bronce', from: 9, color: '#B0703C' },
+  ];
+  const CUTS = [4, 8, 12];
+
+  /* ---------- utilidades ---------- */
+  function rng(seed) {
+    let s = seed >>> 0;
+    return function () {
+      s = (s + 0x6d2b79f5) >>> 0;
+      let t = s;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function shuffle(a, R) {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(R() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  const key = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
+
+  /* ---------- sorteo ----------
+     3 partidos por equipo, sin repetir rival. Cada "Partido" (ronda) junta a los 16 equipos:
+     7 cruces mujeres-varones y 1 entre varones → 21 mixtos y 3 entre varones en total.
+     Ningún equipo de varones juega más de un partido entre varones. */
+  function drawFixture(teams, seed) {
+    const R = rng(seed || Date.now());
+    const W = teams.filter(t => t.g === 'm').map(t => t.id);
+    const V = teams.filter(t => t.g === 'v').map(t => t.id);
+    for (let attempt = 0; attempt < 5000; attempt++) {
+      const played = new Set();
+      const usedVV = new Set();
+      const rounds = [];
+      let ok = true;
+      for (let r = 0; r < ROUNDS && ok; r++) {
+        const pairs = [];
+        const used = new Set();
+        // 1) varones contra varones con los que sobran (9 - 7 = 2 por ronda)
+        const extra = V.length - W.length;
+        const vPool = shuffle(V.filter(v => !usedVV.has(v)), R);
+        const vv = [];
+        for (let k = 0; k < extra / 2; k++) {
+          let found = false;
+          for (let i = 0; i < vPool.length && !found; i++) {
+            for (let j = i + 1; j < vPool.length && !found; j++) {
+              const a = vPool[i], b = vPool[j];
+              if (used.has(a) || used.has(b) || played.has(key(a, b))) continue;
+              vv.push([a, b]); used.add(a); used.add(b); found = true;
+            }
+          }
+          if (!found) ok = false;
+        }
+        if (!ok) break;
+        // 2) mujeres contra los varones restantes, sin repetir rival (matching con backtracking)
+        const vLeft = shuffle(V.filter(v => !used.has(v)), R);
+        const wOrder = shuffle(W.slice(), R);
+        const match = new Map();
+        const tryAssign = (wi) => {
+          if (wi === wOrder.length) return true;
+          const w = wOrder[wi];
+          for (const v of vLeft) {
+            if ([...match.values()].includes(v)) continue;
+            if (played.has(key(w, v))) continue;
+            match.set(w, v);
+            if (tryAssign(wi + 1)) return true;
+            match.delete(w);
+          }
+          return false;
+        };
+        if (!tryAssign(0)) { ok = false; break; }
+        match.forEach((v, w) => pairs.push([w, v]));
+        vv.forEach(p => { pairs.push(p); usedVV.add(p[0]); usedVV.add(p[1]); });
+        pairs.forEach(([a, b]) => played.add(key(a, b)));
+        rounds.push(shuffle(pairs, R));
+      }
+      if (!ok) continue;
+      const fixture = [];
+      rounds.forEach((pairs, r) => pairs.forEach(([a, b], i) => {
+        const swap = R() < 0.5;
+        fixture.push({ id: `p${r + 1}-${i + 1}`, round: r + 1, mesa: (i % MESAS) + 1, a: swap ? b : a, b: swap ? a : b, sa: null, sb: null });
+      }));
+      return fixture;
+    }
+    throw new Error('No se pudo sortear el fixture');
+  }
+
+  /* ---------- puntaje y tabla ---------- */
+  const score = rem => ({ w: 2 * rem + (rem === 6 ? 2 : 0), l: -2 * rem });
+  const played = m => m && m.sa != null && m.sb != null;
+  const winner = m => (played(m) ? (m.sa > m.sb ? m.a : m.b) : null);
+  const loser = m => (played(m) ? (m.sa > m.sb ? m.b : m.a) : null);
+  const rem = m => Math.max(m.sa, m.sb);
+
+  function standings(state) {
+    const rows = new Map(state.teams.map(t => [t.id, { team: t, pj: 0, pg: 0, pp: 0, vasos: 0, pts: 0, ms: false }]));
+    const h2h = new Map();
+    state.fixture.filter(played).forEach(m => {
+      const w = rows.get(winner(m)), l = rows.get(loser(m)), s = score(rem(m));
+      w.pj++; w.pg++; w.vasos += rem(m); w.pts += s.w;
+      l.pj++; l.pp++; l.pts += s.l;
+      h2h.set(key(m.a, m.b), winner(m));
+    });
+    const list = [...rows.values()];
+    const tied = (x, y) => x.pg === y.pg && x.pts === y.pts;
+    list.sort((x, y) => {
+      if (y.pg !== x.pg) return y.pg - x.pg;
+      if (y.pts !== x.pts) return y.pts - x.pts;
+      const w = h2h.get(key(x.team.id, y.team.id));
+      if (w === x.team.id) return -1;
+      if (w === y.team.id) return 1;
+      return x.team.id - y.team.id;
+    });
+    // muerte súbita: empate que cae justo en un corte de copa y no se resuelve por el partido entre ellos
+    const allPlayed = state.fixture.length > 0 && state.fixture.every(played);
+    CUTS.forEach(c => {
+      const x = list[c - 1], y = list[c];
+      if (!x || !y || !tied(x, y)) return;
+      const group = list.filter(r => tied(r, x));
+      const resolved = group.length === 2 && h2h.has(key(group[0].team.id, group[1].team.id));
+      if (!resolved && (allPlayed || state.fixture.some(played))) group.forEach(r => (r.ms = true));
+    });
+    return list;
+  }
+  const zoneOf = pos => COPAS.find(c => pos >= c.from && pos < c.from + 4) || null;
+
+  /* ---------- copas ---------- */
+  function buildCopas(state) {
+    const rk = standings(state);
+    const copas = {};
+    COPAS.forEach(c => {
+      const s = rk.slice(c.from - 1, c.from + 3).map(r => r.team.id);
+      copas[c.id] = {
+        seeds: s,
+        sf1: { id: c.id + '-sf1', a: s[0], b: s[3], sa: null, sb: null },
+        sf2: { id: c.id + '-sf2', a: s[1], b: s[2], sa: null, sb: null },
+        f: { id: c.id + '-f', a: null, b: null, sa: null, sb: null },
+      };
+    });
+    return copas;
+  }
+  function resolveCopas(state) {
+    if (!state.copas) return;
+    COPAS.forEach(c => {
+      const k = state.copas[c.id];
+      const fa = winner(k.sf1), fb = winner(k.sf2);
+      if (k.f.a !== fa || k.f.b !== fb) { k.f.a = fa; k.f.b = fb; if (!played(k.f) || fa == null || fb == null) { k.f.sa = null; k.f.sb = null; } }
+    });
+  }
+  const copaMatches = state => (state.copas ? COPAS.flatMap(c => ['sf1', 'sf2', 'f'].map(s => state.copas[c.id][s])) : []);
+
+  /* ---------- simulación ---------- */
+  function randomResult(R) {
+    const r = R();
+    const cups = r < 0.25 ? 1 : r < 0.48 ? 2 : r < 0.68 ? 3 : r < 0.83 ? 4 : r < 0.94 ? 5 : 6;
+    return R() < 0.5 ? [cups, 0] : [0, cups];
+  }
+  function simulateGeneral(state) {
+    const R = rng(Date.now());
+    state.fixture.forEach(m => { if (!played(m)) [m.sa, m.sb] = randomResult(R); });
+  }
+  function simulateCopas(state) {
+    const R = rng(Date.now() + 7);
+    if (!state.copas) state.copas = buildCopas(state);
+    COPAS.forEach(c => ['sf1', 'sf2'].forEach(s => { const m = state.copas[c.id][s]; if (!played(m)) [m.sa, m.sb] = randomResult(R); }));
+    resolveCopas(state);
+    COPAS.forEach(c => { const m = state.copas[c.id].f; if (m.a != null && m.b != null && !played(m)) [m.sa, m.sb] = randomResult(R); });
+  }
+
+  /* ---------- validación de un resultado ---------- */
+  function validResult(sa, sb) {
+    if (!Number.isInteger(sa) || !Number.isInteger(sb)) return 'Completá los dos campos.';
+    if (sa !== 0 && sb !== 0) return 'El perdedor tiene que tener 0.';
+    if (sa === 0 && sb === 0) return 'El ganador tiene que tener entre 1 y 6 vasos en pie.';
+    const w = Math.max(sa, sb);
+    if (w < 1 || w > 6) return 'El ganador tiene que tener entre 1 y 6 vasos en pie.';
+    return null;
+  }
+
+  /* ---------- STORE: simulación en el navegador (después: Supabase) ---------- */
+  const LS_KEY = 'labundes-torneo-v1';
+  function initialState() {
+    const teams = TEAMS_SEED.map((t, i) => ({ id: i + 1, players: t.players.slice(), g: t.g, ok: false }));
+    const state = { teams, fixture: [], copas: null, updated: Date.now() };
+    state.fixture = drawFixture(teams, 20261211);
+    // estado de ejemplo para la simulación: fase general jugada y semis de copa cargadas
+    const R = rng(1211);
+    state.fixture.forEach(m => { [m.sa, m.sb] = randomResult(R); });
+    state.copas = buildCopas(state);
+    COPAS.forEach(c => ['sf1', 'sf2'].forEach(s => { const m = state.copas[c.id][s]; [m.sa, m.sb] = randomResult(R); }));
+    resolveCopas(state);
+    teams.slice(0, 10).forEach(t => (t.ok = true));
+    return state;
+  }
+  const listeners = new Set();
+  const Store = {
+    load() {
+      try {
+        const raw = localStorage.getItem(LS_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) { /* sin acceso a almacenamiento: se usa el estado inicial */ }
+      const s = initialState();
+      this.save(s, true);
+      return s;
+    },
+    save(state, silent) {
+      state.updated = Date.now();
+      try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) { /* modo sin almacenamiento */ }
+      if (!silent) listeners.forEach(fn => fn(state));
+    },
+    reset() { try { localStorage.removeItem(LS_KEY); } catch (e) {} return this.load(); },
+    subscribe(fn) {
+      listeners.add(fn);
+      window.addEventListener('storage', e => { if (e.key === LS_KEY && e.newValue) fn(JSON.parse(e.newValue)); });
+    },
+  };
+
+  /* ---------- presentación compartida ---------- */
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const teamById = (state, id) => state.teams.find(t => t.id === id);
+  const teamName = (state, id) => (id == null ? 'A definir' : teamById(state, id).players.map(p => p.trim()).filter(Boolean).join(' · '));
+
+  window.Bundes = {
+    COPAS, CUTS, MESAS, ROUNDS,
+    drawFixture, standings, zoneOf, buildCopas, resolveCopas, copaMatches,
+    simulateGeneral, simulateCopas, validResult, score, played, winner, rem,
+    Store, esc, teamName, teamById, initialState,
+  };
+})();
