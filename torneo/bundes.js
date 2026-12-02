@@ -7,7 +7,7 @@
   /* ---------- equipos (planilla "Bundesbirra · Inscriptos 1ª edición") ----------
      g: género interno, solo para el sorteo. No se muestra en ningún lado. */
   const TEAMS_SEED = [
-    { players: ['El Ave Vallve', 'Chona Guevara', 'Guty Bacigaluppi'], g: 'v' },
+    { players: ['Joaquín Vallve', 'Chona Guevara', 'Guty Bacigaluppi'], g: 'v' },
     { players: ['Juan Ahuad', 'Santiago Molina', 'Juampi Alva'], g: 'v' },
     { players: ['Marcos de Iriondo', 'Kikín Balparda', 'Santiago Bustos Fernandez'], g: 'v' },
     { players: ['Sofía Derudder', 'Juana Subirá', 'Violeta Sarkany'], g: 'm' },
@@ -112,7 +112,7 @@
       const fixture = [];
       rounds.forEach((pairs, r) => pairs.forEach(([a, b], i) => {
         const swap = R() < 0.5;
-        fixture.push({ id: `p${r + 1}-${i + 1}`, round: r + 1, mesa: (i % MESAS) + 1, a: swap ? b : a, b: swap ? a : b, sa: null, sb: null });
+        fixture.push({ id: `p${r + 1}-${i + 1}`, round: r + 1, mesa: (i % MESAS) + 1, a: swap ? b : a, b: swap ? a : b, sa: null, sb: null, live: false });
       }));
       return fixture;
     }
@@ -125,6 +125,8 @@
   const winner = m => (played(m) ? (m.sa > m.sb ? m.a : m.b) : null);
   const loser = m => (played(m) ? (m.sa > m.sb ? m.b : m.a) : null);
   const rem = m => Math.max(m.sa, m.sb);
+  /* estado: final (con resultado), juego (arrancado en la mesa) o prox */
+  const status = m => (played(m) ? 'final' : m && m.live ? 'juego' : 'prox');
 
   function standings(state) {
     const rows = new Map(state.teams.map(t => [t.id, { team: t, pj: 0, pg: 0, pp: 0, vasos: 0, pts: 0, ms: false }]));
@@ -191,7 +193,7 @@
   }
   function simulateGeneral(state) {
     const R = rng(Date.now());
-    state.fixture.forEach(m => { if (!played(m)) [m.sa, m.sb] = randomResult(R); });
+    state.fixture.forEach(m => { if (!played(m)) { [m.sa, m.sb] = randomResult(R); m.live = false; } });
   }
   function simulateCopas(state) {
     const R = rng(Date.now() + 7);
@@ -212,18 +214,16 @@
   }
 
   /* ---------- STORE: simulación en el navegador (después: Supabase) ---------- */
-  const LS_KEY = 'labundes-torneo-v1';
+  const LS_KEY = 'labundes-torneo-v3';
   function initialState() {
     const teams = TEAMS_SEED.map((t, i) => ({ id: i + 1, players: t.players.slice(), g: t.g, ok: false }));
     const state = { teams, fixture: [], copas: null, updated: Date.now() };
     state.fixture = drawFixture(teams, 20261211);
     // estado de ejemplo para la simulación: fase general jugada y semis de copa cargadas
     const R = rng(1211);
-    state.fixture.forEach(m => { [m.sa, m.sb] = randomResult(R); });
-    state.copas = buildCopas(state);
-    COPAS.forEach(c => ['sf1', 'sf2'].forEach(s => { const m = state.copas[c.id][s]; [m.sa, m.sb] = randomResult(R); }));
-    resolveCopas(state);
-    teams.slice(0, 10).forEach(t => (t.ok = true));
+    state.fixture.forEach(m => { if (m.round < 3) [m.sa, m.sb] = randomResult(R); });
+    [1, 2, 3].forEach(mesa => { const m = state.fixture.find(x => x.round === 3 && x.mesa === mesa); if (m) m.live = true; });
+    teams.forEach(t => (t.ok = true));
     return state;
   }
   const listeners = new Set();
@@ -258,6 +258,6 @@
     COPAS, CUTS, MESAS, ROUNDS,
     drawFixture, standings, zoneOf, buildCopas, resolveCopas, copaMatches,
     simulateGeneral, simulateCopas, validResult, score, played, winner, rem,
-    Store, esc, teamName, teamById, initialState,
+    Store, esc, teamName, teamById, initialState, status,
   };
 })();

@@ -7,8 +7,7 @@
 <meta name="theme-color" content="#D6162E">
 <title>La Bundes · Admin</title>
 <link rel="icon" href="/torneo/escudo.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="preload" href="/torneo/fonts/bebas-neue-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/torneo/bundes.css">
 </head>
 <body>
@@ -21,7 +20,7 @@
 <div id="login" class="wrap" hidden>
   <form class="login" id="loginForm">
     <h2>Panel de organizadores</h2>
-    <input class="field" id="pass" type="password" autocomplete="current-password" placeholder="Clave" aria-label="Clave">
+    <input class="field" id="pass" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Clave" aria-label="Clave">
     <button class="btn red" type="submit">Entrar</button>
     <div class="err" id="loginErr" role="alert"></div>
   </form>
@@ -47,7 +46,7 @@
   const B = window.Bundes;
   const $ = s => document.querySelector(s);
   // Clave compartida (simulación). Con Supabase se valida en la base y deja de estar en la página.
-  const CLAVE_SHA256 = 'a3a9aa138f191784f4f380c889865cfbfdb183a1b4924daa670da0158e72136c';
+  const CLAVE_SHA256 = 'a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3';
   const SESSION_KEY = 'labundes-admin';
 
   async function sha256(t) {
@@ -70,70 +69,90 @@
   let tt; const toast = t => { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(tt); tt = setTimeout(() => (el.hidden = true), 2400); };
   const save = msg => { B.Store.save(state); if (msg) toast(msg); };
 
-  /* ---- 1. Check de equipos ---- */
+  const ST = { final: 'Finalizado', juego: 'En juego', prox: 'Próximamente' };
+  const badge = st => `<span class="st-b ${st}"><span>${ST[st]}</span></span>`;
+  const seq = m => +m.id.split('-')[1];
+  let copa = 'oro';
+
+  /* ---- 1. Check de equipos: una fila por equipo ---- */
   function vEquipos() {
     const ok = state.teams.filter(t => t.ok).length;
-    let h = `<div class="toolbar" style="justify-content:space-between;margin-bottom:12px"><h2>Check de equipos</h2><span class="counter num">${ok}/16 <small style="font-family:var(--f-label);font-size:16px">confirmados</small></span></div><div class="section">`;
+    let h = `<div class="title"><h2>Check de <em>equipos</em></h2><span class="counter num">${ok}/16 <small>confirmados</small></span></div>
+      <div class="bar"><i style="width:${ok / 16 * 100}%"></i></div><div class="teams">`;
     state.teams.forEach(t => {
-      h += `<div class="card${t.ok ? ' okd' : ''}"><div class="ch"><b>Equipo ${t.id}</b>
-        <button class="btn sm ${t.ok ? 'ok' : 'ghost'}" data-ok="${t.id}">${t.ok ? '✓ OK' : 'OK'}</button></div>
-        ${t.players.map((p, i) => `<input class="field" data-team="${t.id}" data-i="${i}" value="${B.esc(p)}" aria-label="Integrante ${i + 1} del equipo ${t.id}" ${t.ok ? 'disabled' : ''}>`).join('')}
-      </div>`;
+      h += `<div class="trow${t.ok ? ' okd' : ''}"><span class="n">${t.id}</span>
+        ${t.ok ? `<span class="names">${name(t.id)}</span>`
+          : `<div class="ins">${t.players.map((p, i) => `<input class="field" data-team="${t.id}" data-i="${i}" value="${B.esc(p)}" aria-label="Integrante ${i + 1} del equipo ${t.id}">`).join('')}</div>`}
+        <button class="btn sm ${t.ok ? 'ok' : 'ghost'}" data-ok="${t.id}">${t.ok ? '✓ OK' : 'OK'}</button></div>`;
     });
     return h + '</div>';
   }
 
-  /* ---- formulario de resultado (fase general y copas) ---- */
+  /* ---- carga de un resultado ---- */
   function resForm(m, label) {
-    const has = B.played(m);
-    return `<div class="card" data-form="${m.id}">
-      <div class="ch"><span class="tag ${has ? 'ok' : ''}"><span>${label}</span></span>${has ? '<span class="saved">Cargado</span>' : ''}</div>
-      <div class="res">
+    const st = B.status(m);
+    return `<div class="am ${st}" data-form="${m.id}">
+      <div class="top"><small>${label}</small>${badge(st)}</div>
+      <div class="rs">
         <span class="nm">${name(m.a)}</span><input type="number" inputmode="numeric" min="0" max="6" data-s="a" value="${m.sa ?? ''}" aria-label="Vasos en pie de ${name(m.a)}">
         <span class="nm">${name(m.b)}</span><input type="number" inputmode="numeric" min="0" max="6" data-s="b" value="${m.sb ?? ''}" aria-label="Vasos en pie de ${name(m.b)}">
       </div>
-      <div class="toolbar"><button class="btn sm red" data-save="${m.id}">Guardar</button><span class="err" data-err="${m.id}"></span></div>
+      <div class="act"><button class="btn sm red" data-save="${m.id}">${st === 'final' ? 'Corregir' : 'Guardar'}</button>
+        ${st !== 'final' ? `<button class="btn sm ${st === 'juego' ? '' : 'ghost'}" data-live="${m.id}">${st === 'juego' ? 'Sacar de juego' : 'En juego'}</button>` : ''}
+        <span class="err" data-err="${m.id}"></span></div>
     </div>`;
   }
   const findMatch = id => state.fixture.find(m => m.id === id) || B.copaMatches(state).find(m => m.id === id);
+  // pendientes en orden (en juego primero), los guardados abajo en gris
+  function ordered(ms) {
+    const rank = m => ({ juego: 0, prox: 1, final: 2 })[B.status(m)];
+    return ms.slice().sort((x, y) => rank(x) - rank(y) || x.round - y.round || seq(x) - seq(y));
+  }
 
-  /* ---- 2. Resultados de la fase general ---- */
+  /* ---- 2. Resultados de la fase general: un carril por mesa ---- */
   function vGeneral() {
     const done = state.fixture.filter(B.played).length;
-    let h = `<h2>Fase general</h2><p class="sub">${done}/${state.fixture.length} partidos cargados. Vasos en pie del ganador contra 0 del perdedor.</p>`;
-    for (let r = 1; r <= B.ROUNDS; r++) {
-      const ms = state.fixture.filter(m => m.round === r).sort((x, y) => +x.id.split('-')[1] - +y.id.split('-')[1]);
-      h += `<section class="section"><h3 style="margin:0"><span class="tag red"><span>Partido ${r}</span></span></h3>${ms.map(m => resForm(m, 'Mesa ' + m.mesa)).join('')}</section>`;
+    let h = `<div class="title"><div><h2>Fase <em>general</em></h2><p class="sub">Vasos en pie del ganador contra 0 del perdedor. Lo guardado baja en gris.</p></div><span class="counter num">${done}/${state.fixture.length} <small>cargados</small></span></div>
+      <p class="hint">Deslizá para ver las otras mesas →</p><div class="lanes">`;
+    for (let mesa = 1; mesa <= B.MESAS; mesa++) {
+      const ms = ordered(state.fixture.filter(m => m.mesa === mesa));
+      const firstDone = ms.findIndex(B.played);
+      h += `<section class="mesa"><header><b>Mesa <span>${mesa}</span></b><small>${ms.length - ms.filter(B.played).length} por jugar</small></header>
+        ${ms.map((m, i) => (i === firstDone ? '<div class="done-sep">Finalizados</div>' : '') + resForm(m, 'Partido ' + m.round)).join('')}</section>`;
     }
-    return h;
+    return h + '</div>';
   }
 
   /* ---- 3. Resultados de copas ---- */
   function vCopas() {
     const pend = state.fixture.filter(m => !B.played(m)).length;
-    let h = `<h2>Copas</h2><p class="sub">${pend ? `Faltan ${pend} partidos de la fase general.` : 'Fase general completa.'} Las copas se arman con la tabla en el momento de tocar el botón.</p>
-      <div class="toolbar" style="margin-bottom:14px"><button class="btn red" data-act="armar">${state.copas ? 'Volver a armar copas con la tabla actual' : 'Armar copas con la tabla actual'}</button></div>`;
+    let h = `<div class="title"><div><h2>Co<em>pas</em></h2><p class="sub">${pend ? `Faltan ${pend} partidos de la fase general.` : 'Fase general completa.'} Se arman con la tabla del momento.</p></div>
+      <button class="btn red" data-act="armar">${state.copas ? 'Volver a armar copas' : 'Armar copas con la tabla actual'}</button></div>`;
     if (!state.copas) return h + '<div class="empty">Todavía no se armaron las copas.</div>';
-    B.COPAS.forEach(c => {
-      const k = state.copas[c.id];
-      h += `<section class="section copa" style="--c:${c.color}"><h3>${c.name}</h3>${resForm(k.sf1, 'Semi 1 vs 4')}${resForm(k.sf2, 'Semi 2 vs 3')}
-        ${k.f.a != null && k.f.b != null ? resForm(k.f, 'Final') : '<div class="empty">La final se habilita cuando terminan las dos semis.</div>'}
-        ${B.winner(k.f) != null ? `<div class="champ"><small>Campeón ${c.name}</small><b>${name(B.winner(k.f))}</b></div>` : ''}</section>`;
-    });
+    h += `<div class="pills">${B.COPAS.map(c => `<button data-copa="${c.id}" class="${c.id === copa ? 'on' : ''}" style="--c:${c.color}"><span>${c.name.replace('Copa ', '')}</span></button>`).join('')}</div>`;
+    const c = B.COPAS.find(x => x.id === copa), k = state.copas[c.id], champ = B.winner(k.f);
+    const col = (title, inner) => `<section class="mesa" style="background:${c.color}"><header><b>${title}</b></header>${inner}</section>`;
+    h += `<p class="hint">Deslizá para ver la final →</p><div class="lanes">
+      ${col('Semi 1º vs 4º', resForm(k.sf1, c.name))}
+      ${col('Semi 2º vs 3º', resForm(k.sf2, c.name))}
+      ${col('Final', k.f.a != null && k.f.b != null ? resForm(k.f, c.name) : '<div class="tbd" style="background:var(--card)">Se habilita cuando terminan las dos semis.</div>')
+        + (champ != null ? `<div class="champ" style="--c:var(--ink)"><small>Campeón ${c.name}</small><b>${name(champ)}</b></div>` : '')}
+    </div>`;
     return h;
   }
 
   /* ---- 4. Ajustes y simulación ---- */
   function vAjustes() {
-    return `<h2>Ajustes</h2>
-      <section class="section card"><b style="font-family:var(--f-title);font-size:24px;font-weight:400">Fixture</b>
-        <p class="sub" style="margin:0">Sortea los 24 partidos de la fase general maximizando los cruces mujeres contra varones. Borra los resultados cargados y las copas.</p>
+    return `<div class="title"><h2>Ajus<em>tes</em></h2></div><div class="panels">
+      <section class="panel"><b class="h">Fixture</b>
+        <p>Sortea los 24 partidos de la fase general maximizando los cruces mujeres contra varones. Borra los resultados cargados y las copas.</p>
         <div class="toolbar"><button class="btn red" data-act="sortear" data-confirm="Tocá de nuevo para sortear">Sortear fixture</button></div></section>
-      <section class="section card"><b style="font-family:var(--f-title);font-size:24px;font-weight:400">Simulación</b>
-        <p class="sub" style="margin:0">Para probar antes del torneo. Carga resultados al azar en los partidos que falten.</p>
+      <section class="panel"><b class="h">Simulación</b>
+        <p>Para probar antes del torneo. Carga resultados al azar en los partidos que falten.</p>
         <div class="toolbar"><button class="btn" data-act="simGeneral">Simular fase general</button><button class="btn" data-act="simCopas">Simular copas</button>
         <button class="btn ghost" data-act="borrar" data-confirm="Tocá de nuevo para borrar">Borrar resultados</button></div></section>
-      <section class="section"><div class="toolbar"><a class="btn ghost" href="/torneo/" target="_blank" rel="noopener" style="text-decoration:none">Ver página pública</a><button class="btn ghost" data-act="salir">Salir</button></div></section>`;
+      </div>
+      <div class="toolbar" style="margin-top:14px"><a class="btn ghost" href="/torneo/" target="_blank" rel="noopener" style="text-decoration:none">Ver página pública</a><button class="btn ghost" data-act="salir">Salir</button></div>`;
   }
 
   function render() {
@@ -154,6 +173,11 @@
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.tab) { tab = b.dataset.tab; render(); return; }
+    if (b.dataset.copa) { copa = b.dataset.copa; render(); return; }
+    if (b.dataset.live) {
+      const m = findMatch(b.dataset.live); m.live = !m.live;
+      save(m.live ? 'Partido en juego' : 'Partido sacado de juego'); render(); return;
+    }
     if (b.dataset.ok) {
       const t = state.teams.find(x => x.id === +b.dataset.ok); t.ok = !t.ok;
       save(t.ok ? `Equipo ${t.id} confirmado` : `Equipo ${t.id} editable`); render(); return;
@@ -164,7 +188,7 @@
       const a = sa === '' ? NaN : Number(sa), c = sb === '' ? NaN : Number(sb);
       const err = B.validResult(a, c);
       if (err) { card.querySelector(`[data-err="${id}"]`).textContent = err; return; }
-      const m = findMatch(id); m.sa = a; m.sb = c;
+      const m = findMatch(id); m.sa = a; m.sb = c; m.live = false;
       B.resolveCopas(state); save('Resultado guardado'); render(); return;
     }
     const act = b.dataset.act; if (!act) return;
@@ -173,7 +197,7 @@
     if (act === 'sortear') { state.fixture = B.drawFixture(state.teams); state.copas = null; save('Fixture sorteado'); }
     if (act === 'simGeneral') { B.simulateGeneral(state); save('Fase general simulada'); }
     if (act === 'simCopas') { B.simulateCopas(state); save('Copas simuladas'); }
-    if (act === 'borrar') { state.fixture.forEach(m => { m.sa = null; m.sb = null; }); state.copas = null; save('Resultados borrados'); }
+    if (act === 'borrar') { state.fixture.forEach(m => { m.sa = null; m.sb = null; m.live = false; }); state.copas = null; save('Resultados borrados'); }
     if (act === 'salir') { try { sessionStorage.removeItem(SESSION_KEY); } catch (err) {} location.reload(); return; }
     render();
   });
