@@ -56,7 +56,7 @@
     });
     h += `</tbody></table></div>
       <div class="legend">${B.COPAS.map(c => `<span style="--z:${c.color}"><i></i>${c.name} · ${c.from}º a ${c.from + 3}º</span>`).join('')}</div>
-      <div class="rules"><b>Puntaje</b><span><strong>3 puntos</strong> por victoria, 0 por derrota</span>
+      <div class="rules"><b>Puntaje</b><span>3 puntos por victoria, 0 por derrota</span>
         <p><strong>Desempate · +/−:</strong> +1 por cada vaso en pie al ganar, +1 de bonus si ganan 6-0, −1 por cada vaso en pie del rival al perder. Si sigue el empate: vasos a favor, bonus y partido entre ellos.</p>
         <p>Si hay empate en todos los aspectos: <strong>muerte súbita</strong>, un vaso, una persona.</p></div>`;
     return h;
