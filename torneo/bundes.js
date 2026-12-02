@@ -132,19 +132,21 @@
   const status = m => (played(m) ? 'final' : m && m.live ? 'juego' : 'prox');
 
   function standings(state) {
-    const rows = new Map(state.teams.map(t => [t.id, { team: t, pj: 0, pg: 0, pp: 0, vasos: 0, bonus: 0, dif: 0, pts: 0, ms: false }]));
+    const rows = new Map(state.teams.map(t => [t.id, { team: t, pj: 0, pg: 0, pp: 0, vasos: 0, favor: 0, bonus: 0, dif: 0, pts: 0, ms: false }]));
     const h2h = new Map();
     state.fixture.filter(played).forEach(m => {
       const w = rows.get(winner(m)), l = rows.get(loser(m)), s = score(rem(m));
-      w.pj++; w.pg++; w.vasos += rem(m); w.bonus += rem(m) === 6 ? 1 : 0; w.dif += s.w; w.pts += PTS_WIN + s.w;
+      w.pj++; w.pg++; w.vasos += rem(m); w.favor += rem(m); w.bonus += rem(m) === 6 ? 1 : 0; w.dif += s.w; w.pts += PTS_WIN + s.w;
       l.pj++; l.pp++; l.vasos -= rem(m); l.dif += s.l; l.pts += s.l;
       h2h.set(key(m.a, m.b), winner(m));
     });
     const list = [...rows.values()];
-    const tied = (x, y) => x.pts === y.pts && x.pg === y.pg;
+    /* orden: puntos, vasos a favor, bonus, partido entre ellos; si sigue, muerte súbita */
+    const tied = (x, y) => x.pts === y.pts && x.favor === y.favor && x.bonus === y.bonus;
     list.sort((x, y) => {
       if (y.pts !== x.pts) return y.pts - x.pts;
-      if (y.pg !== x.pg) return y.pg - x.pg;
+      if (y.favor !== x.favor) return y.favor - x.favor;
+      if (y.bonus !== x.bonus) return y.bonus - x.bonus;
       const w = h2h.get(key(x.team.id, y.team.id));
       if (w === x.team.id) return -1;
       if (w === y.team.id) return 1;

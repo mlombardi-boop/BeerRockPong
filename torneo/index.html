@@ -43,7 +43,7 @@
   /* ---- tabla general ---- */
   function vTabla() {
     const rk = B.standings(state);
-    let h = `<div class="title"><div><h2>Tabla <em>general</em></h2><p class="sub">Puntos, después partidos ganados y después el partido entre ellos.</p></div></div><p class="hint">Deslizá la tabla para ver PJ, PG, PP, vasos y bonus →</p>
+    let h = `<div class="title"><div><h2>Tabla <em>general</em></h2><p class="sub">Orden: puntos, después vasos a favor, después bonus y después el partido entre ellos.</p></div></div><p class="hint">Deslizá la tabla para ver PJ, PG, PP, vasos y bonus →</p>
       <div class="tbl-wrap"><table class="tbl num"><thead><tr><th class="pos">#</th><th class="team">Equipo</th><th>PJ</th><th>PG</th><th>PP</th><th>Vasos</th><th>Bonus</th><th class="dif">+/−</th><th class="pts">Pts</th></tr></thead><tbody>`;
     rk.forEach((r, i) => {
       const pos = i + 1, z = B.zoneOf(pos);
