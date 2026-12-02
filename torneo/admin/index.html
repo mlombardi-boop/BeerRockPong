@@ -71,7 +71,7 @@
 
   const ST = { final: 'Finalizado', juego: 'En juego', prox: 'Próximamente' };
   const badge = st => `<span class="st-b ${st}"><span>${ST[st]}</span></span>`;
-  const seq = m => +m.id.split('-')[1];
+  const seq = m => m.turno || +m.id.split('-')[1];
   let copa = 'oro';
 
   /* ---- 1. Check de equipos: una fila por equipo ---- */
@@ -106,7 +106,7 @@
   // pendientes en orden (en juego primero), los guardados abajo en gris
   function ordered(ms) {
     const rank = m => ({ juego: 0, prox: 1, final: 2 })[B.status(m)];
-    return ms.slice().sort((x, y) => rank(x) - rank(y) || x.round - y.round || seq(x) - seq(y));
+    return ms.slice().sort((x, y) => rank(x) - rank(y) || seq(x) - seq(y) || x.round - y.round);
   }
 
   /* ---- muerte súbita: carga del desempate ---- */
@@ -147,7 +147,7 @@
       const ms = ordered(state.fixture.filter(m => m.mesa === mesa));
       const firstDone = ms.findIndex(B.played);
       h += `<section class="mesa"><header><b>Mesa <span>${mesa}</span></b><small>${ms.length - ms.filter(B.played).length} por jugar</small></header>
-        ${ms.map((m, i) => (i === firstDone ? '<div class="done-sep">Finalizados</div>' : '') + resForm(m, 'Partido ' + m.round)).join('')}</section>`;
+        ${ms.map((m, i) => (i === firstDone ? '<div class="done-sep">Finalizados</div>' : '') + resForm(m, `Partido ${m.round} · Turno ${m.turno || '–'}`)).join('')}</section>`;
     }
     return h + '</div>';
   }
@@ -163,9 +163,9 @@
     const c = B.COPAS.find(x => x.id === copa), k = state.copas[c.id], champ = B.winner(k.f);
     const col = (title, inner) => `<section class="mesa" style="background:${c.color}"><header><b>${title}</b></header>${inner}</section>`;
     h += `<p class="hint">Deslizá para ver la final →</p><div class="lanes">
-      ${col('Semi 1º vs 4º', resForm(k.sf1, c.name))}
-      ${col('Semi 2º vs 3º', resForm(k.sf2, c.name))}
-      ${col('Final', k.f.a != null && k.f.b != null ? resForm(k.f, c.name) : '<div class="tbd" style="background:var(--card)">Se habilita cuando terminan las dos semis.</div>')
+      ${col(`Semi 1º vs 4º · Mesa ${c.mesa}`, resForm(k.sf1, c.name))}
+      ${col(`Semi 2º vs 3º · Mesa ${c.mesa}`, resForm(k.sf2, c.name))}
+      ${col(`Final · Mesa ${c.mesa}`, k.f.a != null && k.f.b != null ? resForm(k.f, c.name) : '<div class="tbd" style="background:var(--card)">Se habilita cuando terminan las dos semis.</div>')
         + (champ != null ? `<div class="champ" style="--c:var(--ink)"><small>Campeón ${c.name}</small><b>${name(champ)}</b></div>` : '')}
     </div>`;
     return h;

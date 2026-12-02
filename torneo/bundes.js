@@ -28,9 +28,9 @@
   const MESAS = 3;
   const ROUNDS = 3;
   const COPAS = [
-    { id: 'oro', name: 'Copa Oro', from: 1, color: '#C9A227' },
-    { id: 'plata', name: 'Copa Plata', from: 5, color: '#9AA3AD' },
-    { id: 'bronce', name: 'Copa Bronce', from: 9, color: '#B0703C' },
+    { id: 'oro', name: 'Copa Oro', from: 1, color: '#C9A227', mesa: 1 },
+    { id: 'plata', name: 'Copa Plata', from: 5, color: '#9AA3AD', mesa: 2 },
+    { id: 'bronce', name: 'Copa Bronce', from: 9, color: '#B0703C', mesa: 3 },
   ];
   const CUTS = [4, 8, 12];
 
@@ -58,6 +58,35 @@
      3 partidos por equipo, sin repetir rival. Cada "Partido" (ronda) junta a los 16 equipos:
      7 cruces mujeres-varones y 1 entre varones → 21 mixtos y 3 entre varones en total.
      Ningún equipo de varones juega más de un partido entre varones. */
+  /* Orden de juego: 8 turnos de 3 partidos (uno por mesa), primero todo el Partido 1, después el 2 y el 3.
+     Ningún equipo juega dos turnos seguidos, así siempre descansa al menos un turno. */
+  function schedule(rounds, R) {
+    const per = rounds[0].length, total = per * rounds.length;
+    const items = rounds.map((pairs, r) => pairs.map(([a, b]) => [a, b, r]));
+    const used = rounds.map(p => p.map(() => false));
+    const seq = [];
+    const slotTeams = []; // equipos por turno
+    let steps = 0;
+    const place = pos => {
+      if (pos === total) return true;
+      if (++steps > 20000) return false;
+      const r = Math.floor(pos / per), t = Math.floor(pos / MESAS);
+      const cur = slotTeams[t] || (slotTeams[t] = new Set());
+      const prev = slotTeams[t - 1] || new Set();
+      for (const i of shuffle(items[r].map((_, i) => i), R)) {
+        if (used[r][i]) continue;
+        const [a, b] = items[r][i];
+        if (cur.has(a) || cur.has(b) || prev.has(a) || prev.has(b)) continue;
+        used[r][i] = true; cur.add(a); cur.add(b); seq.push(items[r][i]);
+        if (place(pos + 1)) return true;
+        used[r][i] = false; cur.delete(a); cur.delete(b); seq.pop();
+      }
+      if (cur.size === 0) delete slotTeams[t];
+      return false;
+    };
+    return place(0) ? seq : null;
+  }
+
   function drawFixture(teams, seed) {
     const R = rng(seed || Date.now());
     const W = teams.filter(t => t.g === 'm').map(t => t.id);
@@ -109,12 +138,13 @@
         rounds.push(shuffle(pairs, R));
       }
       if (!ok) continue;
-      const fixture = [];
-      rounds.forEach((pairs, r) => pairs.forEach(([a, b], i) => {
+      const order = schedule(rounds, R);
+      if (!order) continue;
+      // turno = tanda de 3 partidos en simultáneo, uno por mesa
+      return order.map(([a, b, r], pos) => {
         const swap = R() < 0.5;
-        fixture.push({ id: `p${r + 1}-${i + 1}`, round: r + 1, mesa: (i % MESAS) + 1, a: swap ? b : a, b: swap ? a : b, sa: null, sb: null, live: false });
-      }));
-      return fixture;
+        return { id: `p${r + 1}-${pos + 1}`, round: r + 1, turno: Math.floor(pos / MESAS) + 1, mesa: (pos % MESAS) + 1, a: swap ? b : a, b: swap ? a : b, sa: null, sb: null, live: false };
+      });
     }
     throw new Error('No se pudo sortear el fixture');
   }
@@ -242,13 +272,13 @@
   }
 
   /* ---------- STORE: simulación en el navegador (después: Supabase) ---------- */
-  const LS_KEY = 'labundes-torneo-v5';
+  const LS_KEY = 'labundes-torneo-v6';
   function initialState() {
     const teams = TEAMS_SEED.map((t, i) => ({ id: i + 1, players: t.players.slice(), g: t.g, ok: false }));
     const state = { teams, fixture: [], copas: null, updated: Date.now() };
     state.fixture = drawFixture(teams, 20261211);
     // estado de ejemplo: los 3 partidos jugados y las copas armadas sin resultados
-    const R = rng(7);
+    const R = rng(3);
     state.fixture.forEach(m => { [m.sa, m.sb] = randomResult(R); });
     state.copas = buildCopas(state); // copas armadas con la tabla final, sin jugar
     teams.forEach(t => (t.ok = true));

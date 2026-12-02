@@ -38,7 +38,7 @@
   const name = id => B.esc(B.teamName(state, id));
   const ST = { final: 'Finalizado', juego: 'En juego', prox: 'Próximamente' };
   const badge = st => `<span class="st-b ${st}"><span>${ST[st]}</span></span>`;
-  const seq = m => +m.id.split('-')[1];
+  const ord = (x, y) => (x.turno || 0) - (y.turno || 0) || x.round - y.round || +x.id.split('-')[1] - +y.id.split('-')[1];
 
   /* ---- tabla general ---- */
   function vTabla() {
@@ -87,16 +87,24 @@
 
   /* ---- partidos: un carril por mesa, en orden ---- */
   function vPartidos() {
-    const cur = (state.fixture.filter(m => B.status(m) !== 'final').sort((x, y) => x.round - y.round)[0] || { round: B.ROUNDS }).round;
+    // solapa por defecto: el partido que se está jugando; con la fase general terminada y las copas armadas, Copas
+    const pend = state.fixture.filter(m => B.status(m) !== 'final').sort(ord)[0];
+    const cur = pend ? pend.round : state.copas ? 'copas' : B.ROUNDS;
     const r = ronda == null ? cur : ronda;
     let h = `<div class="title"><div><h2>Par<em>tidos</em></h2><p class="sub">Cada mesa con sus partidos en orden.</p></div></div>
-      <div class="pills">${[1, 2, 3].map(n => `<button data-ronda="${n}" class="${r === n ? 'on' : ''}"><span>Partido ${n}</span></button>`).join('')}<button data-ronda="0" class="${r === 0 ? 'on' : ''}"><span>Todos</span></button></div>
+      <div class="pills">${[1, 2, 3].map(n => `<button data-ronda="${n}" class="${r === n ? 'on' : ''}"><span>Partido ${n}</span></button>`).join('')}<button data-ronda="copas" class="${r === 'copas' ? 'on' : ''}"><span>Copas</span></button></div>
       ${msCards(B.standings(state))}<p class="hint">Deslizá para ver las otras mesas →</p><div class="lanes">`;
     for (let mesa = 1; mesa <= B.MESAS; mesa++) {
-      const ms = state.fixture.filter(m => m.mesa === mesa && (!r || m.round === r)).sort((x, y) => x.round - y.round || seq(x) - seq(y));
-      const left = ms.filter(m => B.status(m) !== 'final').length;
-      h += `<section class="mesa"><header><b>Mesa <span>${mesa}</span></b><small>${left ? `${left} por jugar` : 'Terminada'}</small></header>
-        ${ms.map(m => card(m, 'Partido ' + m.round)).join('')}</section>`;
+      let ms = [];
+      if (r !== 'copas') ms = state.fixture.filter(m => m.mesa === mesa && (!r || m.round === r)).sort(ord).map(m => [m, `Partido ${m.round} · Turno ${m.turno || '–'}`]);
+      if (r === 'copas' && state.copas) B.COPAS.filter(c => c.mesa === mesa).forEach(c => {
+        const k = state.copas[c.id];
+        ms.push([k.sf1, 'Semi 1º vs 4º'], [k.sf2, 'Semi 2º vs 3º'], [k.f, 'Final']);
+      });
+      const left = ms.filter(([m]) => B.status(m) !== 'final').length;
+      const body = r === 'copas' && !state.copas ? '<div class="tbd" style="background:var(--card)">Las copas se arman cuando termina la fase general.</div>'
+        : ms.map(([m, label]) => m.a == null || m.b == null ? `<div class="m prox"><div class="top"><small>${label}</small>${badge('prox')}</div><div class="side"><span>A definir</span></div><div class="side"><span>A definir</span></div></div>` : card(m, label)).join('');
+      h += `<section class="mesa"><header><b>Mesa <span>${mesa}</span></b><small>${r === 'copas' ? (B.COPAS.find(c => c.mesa === mesa) || {}).name || '' : left ? `${left} por jugar` : 'Terminada'}</small></header>${body}</section>`;
     }
     return h + '</div>';
   }
@@ -133,7 +141,7 @@
     const c = e.target.closest('button[data-copa]');
     if (c) { copa = c.dataset.copa; render(); return; }
     const rd = e.target.closest('button[data-ronda]');
-    if (rd) { ronda = +rd.dataset.ronda; render(); }
+    if (rd) { ronda = rd.dataset.ronda === 'copas' ? 'copas' : +rd.dataset.ronda; render(); }
   });
   B.Store.subscribe(s => { state = s; render(); });
   setInterval(() => { const s = B.Store.load(); if (s.updated !== state.updated) { state = s; render(); } }, 5000);
