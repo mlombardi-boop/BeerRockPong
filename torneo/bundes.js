@@ -163,13 +163,52 @@
   const loser = m => (played(m) ? (m.sa > m.sb ? m.b : m.a) : null);
   const rem = m => Math.max(m.sa, m.sb);
   /* estado: final (con resultado), juego (arrancado en la mesa) o prox */
-  const status = m => (played(m) ? 'final' : m && m.live ? 'juego' : 'prox');
+  const status = m => (played(m) ? 'final' : m && m.live ? 'juego' : m && m.next ? 'sig' : 'prox');
   /* horario de referencia: primer turno 19:00 fijo y un turno cada 15 minutos.
      Fase general: turnos 1 a 8. Copas, en paralelo en las 3 mesas: semi 1, semi 2 y final (turnos 9, 10 y 11). */
   const INICIO = 19 * 60, PASO = 15, TURNOS_GENERAL = 8;
   const turnoDe = m => m.turno || (/-sf1$/.test(m.id) ? TURNOS_GENERAL + 1 : /-sf2$/.test(m.id) ? TURNOS_GENERAL + 2 : /-f$/.test(m.id) ? TURNOS_GENERAL + 3 : null);
   const hora = m => { const t = turnoDe(m); if (!t) return ''; const min = INICIO + (t - 1) * PASO; return `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`; };
   const mesaDe = (m, c) => m.mesa || (c && c.mesa) || null;
+
+  /* ---------- agenda en vivo ----------
+     En juego automático: en cada mesa, el primer partido sin resultado está "En juego" y el que sigue, "Siguiente".
+     Hora estimada: cada mesa arrastra su atraso. Se mide con la hora en que se cargó cada resultado (endedAt). */
+  const EVENTO = new Date('2026-12-11T19:00:00-03:00').getTime();
+  const MIN = 60000;
+  const fmt = ts => { const d = new Date(ts); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
+  function agenda(state, now = Date.now()) {
+    const all = [...state.fixture.map(m => [m, null]), ...(state.copas ? COPAS.flatMap(c => ['sf1', 'sf2', 'f'].map(k => [state.copas[c.id][k], c])) : [])];
+    const ends = all.map(([m]) => m.endedAt).filter(Boolean);
+    // día de juego: el del primer resultado cargado con hora; si no hay, el del evento
+    let base = EVENTO;
+    if (ends.length) { const d = new Date(Math.min(...ends)); d.setHours(19, 0, 0, 0); base = d.getTime(); }
+    const real = ends.length > 0;
+    const started = all.some(([m]) => played(m)) || now >= base;
+    const sched = m => base + ((turnoDe(m) || 1) - 1) * PASO * MIN;
+    const mesas = {};
+    all.forEach(([m]) => { m.live = false; m.next = false; m.est = null; });
+    for (let mesa = 1; mesa <= MESAS; mesa++) {
+      const q = all.filter(([m, c]) => mesaDe(m, c) === mesa).map(([m]) => m)
+        .sort((x, y) => (turnoDe(x) || 0) - (turnoDe(y) || 0));
+      const done = q.filter(played), pend = q.filter(m => !played(m) && m.a != null && m.b != null);
+      const lastEnd = Math.max(0, ...done.map(m => m.endedAt || 0));
+      let atraso = 0, cursor = null;
+      pend.forEach((m, i) => {
+        if (i === 0) {
+          const ini = real && lastEnd ? Math.max(sched(m), lastEnd) : sched(m);
+          m.est = ini;
+          if (real) atraso = Math.max(0, Math.round((Math.max(ini, now - PASO * MIN) - sched(m)) / MIN));
+          cursor = real ? Math.max(ini + PASO * MIN, now) : ini + PASO * MIN;
+        } else { m.est = Math.max(sched(m), cursor); cursor = m.est + PASO * MIN; }
+        if (started && i === 0) m.live = true;
+        if (started && i === 1) m.next = true;
+      });
+      mesas[mesa] = { atraso, real, actual: pend[0] || null, siguiente: pend[1] || null, terminada: !pend.length && q.length > 0 };
+    }
+    return { mesas, real, started, now };
+  }
+  const horaEst = m => (m && m.est ? fmt(m.est) : '');
 
   function standings(state) {
     const rows = new Map(state.teams.map(t => [t.id, { team: t, pj: 0, pg: 0, pp: 0, vasos: 0, favor: 0, bonus: 0, dif: 0, pts: 0, ms: false }]));
@@ -327,6 +366,6 @@
     COPAS, CUTS, MESAS, ROUNDS,
     drawFixture, standings, zoneOf, buildCopas, resolveCopas, copaMatches,
     simulateGeneral, simulateCopas, validResult, score, played, winner, rem,
-    Store, esc, teamName, teamById, initialState, status, hora, mesaDe,
+    Store, esc, teamName, teamById, initialState, status, hora, mesaDe, agenda, horaEst, fmt, turnoDe,
   };
 })();

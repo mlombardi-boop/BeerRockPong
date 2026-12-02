@@ -69,7 +69,8 @@
   let tt; const toast = t => { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(tt); tt = setTimeout(() => (el.hidden = true), 2400); };
   const save = msg => { B.Store.save(state); if (msg) toast(msg); };
 
-  const ST = { final: 'Finalizado', juego: 'En juego', prox: 'Próximamente' };
+  const ST = { final: 'Finalizado', juego: 'En juego', sig: 'Siguiente', prox: 'Próximamente' };
+  let ag = null;
   const badge = st => `<span class="st-b ${st}"><span>${ST[st]}</span></span>`;
   const seq = m => m.turno || +m.id.split('-')[1];
   let copa = 'oro';
@@ -94,23 +95,30 @@
     const st = B.status(m);
     return `<div class="am ${st}" data-form="${m.id}">
       <div class="top"><small>${label}</small>${badge(st)}</div>
+      ${choque(m)}
       ${st !== 'final' ? `<label class="mesa-sel">Mesa <select data-mesa="${m.id}">${[1, 2, 3].map(n => `<option${n === m.mesa ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
       <div class="rs">
         <span class="nm">${name(m.a)}</span><input type="number" inputmode="numeric" min="0" max="6" data-s="a" value="${m.sa ?? ''}" aria-label="Vasos en pie de ${name(m.a)}">
         <span class="nm">${name(m.b)}</span><input type="number" inputmode="numeric" min="0" max="6" data-s="b" value="${m.sb ?? ''}" aria-label="Vasos en pie de ${name(m.b)}">
       </div>
       <div class="act"><button class="btn sm red" data-save="${m.id}">${st === 'final' ? 'Corregir' : 'Guardar'}</button>
-        ${st !== 'final' ? `<button class="btn sm ${st === 'juego' ? '' : 'ghost'}" data-live="${m.id}">${st === 'juego' ? 'Sacar de juego' : 'En juego'}</button>
-          ${woOpen === m.id
+        ${st !== 'final' ? `${woOpen === m.id
             ? `<span class="wo-q">¿Quién no vino?</span><button class="btn xs ghost" data-wo="${m.id}" data-absent="a">${B.esc(B.teamName(state, m.a).split(' · ')[0])}</button><button class="btn xs ghost" data-wo="${m.id}" data-absent="b">${B.esc(B.teamName(state, m.b).split(' · ')[0])}</button>`
-            : `<button class="wo-link" data-wo-open="${m.id}">W.O.</button>`}` : m.wo ? '<span class="wo-q">W.O.</span>' : ''}
+            : `<button class="wo-link" data-wo-open="${m.id}">W.O.</button>`}` : `${m.wo ? '<span class="wo-q">W.O.</span>' : ''}<button class="wo-link" data-clear="${m.id}">Borrar resultado</button>`}
         <span class="err" data-err="${m.id}"></span></div>
     </div>`;
+  }
+  // aviso de choque: otro partido sin jugar en la misma mesa y el mismo horario
+  function choque(m) {
+    if (B.played(m)) return '';
+    const all = [...state.fixture, ...B.copaMatches(state)];
+    const o = all.find(x => x !== m && !B.played(x) && B.mesaDe(x, B.COPAS.find(c => x.id.startsWith(c.id + '-'))) === B.mesaDe(m, B.COPAS.find(c => m.id.startsWith(c.id + '-'))) && B.turnoDe(x) === B.turnoDe(m));
+    return o ? `<div class="err">Choca con otro partido en Mesa ${B.mesaDe(m, B.COPAS.find(c => m.id.startsWith(c.id + '-')))} a las ${B.hora(m)}. Uno se va a correr 15 min.</div>` : '';
   }
   const findMatch = id => state.fixture.find(m => m.id === id) || B.copaMatches(state).find(m => m.id === id);
   // pendientes en orden (en juego primero), los guardados abajo en gris
   function ordered(ms) {
-    const rank = m => ({ juego: 0, prox: 1, final: 2 })[B.status(m)];
+    const rank = m => ({ juego: 0, sig: 1, prox: 2, final: 3 })[B.status(m)];
     return ms.slice().sort((x, y) => rank(x) - rank(y) || seq(x) - seq(y) || x.round - y.round);
   }
 
@@ -147,11 +155,11 @@
   function vGeneral() {
     const done = state.fixture.filter(B.played).length;
     let h = `<div class="title"><div><h2>Fase <em>general</em></h2><p class="sub">Vasos en pie del ganador contra 0 del perdedor. Lo guardado baja en gris.</p></div><span class="counter num">${done}/${state.fixture.length} <small>cargados</small></span></div>
-      ${msForms()}<p class="hint">Deslizá para ver las otras mesas →</p><div class="lanes">`;
+      ${reloj()}${msForms()}<p class="hint">Deslizá para ver las otras mesas →</p><div class="lanes">`;
     for (let mesa = 1; mesa <= B.MESAS; mesa++) {
       const ms = ordered(state.fixture.filter(m => m.mesa === mesa));
       const firstDone = ms.findIndex(B.played);
-      h += `<section class="mesa"><header><b>Mesa <span>${mesa}</span></b><small>${ms.length - ms.filter(B.played).length} por jugar</small></header>
+      h += `<section class="mesa"><header><b>Mesa <span>${mesa}</span></b><small>${atrasoChip(mesa)}${ms.length - ms.filter(B.played).length} por jugar</small></header>
         ${ms.map((m, i) => (i === firstDone ? '<div class="done-sep">Finalizados</div>' : '') + resForm(m, `Partido ${m.round} · ${B.hora(m)}`)).join('')}</section>`;
     }
     return h + '</div>';
@@ -190,7 +198,16 @@
       <div class="toolbar" style="margin-top:14px"><a class="btn ghost" href="/torneo/" target="_blank" rel="noopener" style="text-decoration:none">Ver página pública</a><button class="btn ghost" data-act="salir">Salir</button></div>`;
   }
 
+  const atrasoChip = mesa => { const x = ag.mesas[mesa]; if (!x || !x.real || x.terminada) return ''; return x.atraso >= 5 ? `<em class="late">+${x.atraso} min</em> ` : '<em class="ontime">En horario</em> '; };
+  function reloj() {
+    const chips = [1, 2, 3].map(n => { const x = ag.mesas[n];
+      const st = x.terminada ? 'Terminada' : !x.real ? (x.actual ? `${x.actual.live ? 'Ahora' : 'Arranca'} ${B.hora(x.actual)}` : '—') : x.atraso >= 5 ? `+${x.atraso} min` : 'En horario';
+      return `<span class="rc${x.real && x.atraso >= 5 ? ' late' : ''}"><b>M${n}</b>${st}</span>`; }).join('');
+    return `<div class="reloj"><span class="hh num">${B.fmt(ag.now)}</span><span class="rcs">${chips}</span></div>`;
+  }
+
   function render() {
+    ag = B.agenda(state);
     document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     $('#view').innerHTML = { equipos: vEquipos, general: vGeneral, copas: vCopas, ajustes: vAjustes }[tab]();
   }
@@ -227,8 +244,12 @@
     if (b.dataset.wo) {
       // no se presentó: pierde 6-0
       const m = findMatch(b.dataset.wo), abs = b.dataset.absent;
-      m.sa = abs === 'a' ? 0 : 6; m.sb = abs === 'b' ? 0 : 6; m.wo = m[abs]; m.live = false; woOpen = null;
+      m.sa = abs === 'a' ? 0 : 6; m.sb = abs === 'b' ? 0 : 6; m.wo = m[abs]; m.endedAt = m.endedAt || Date.now(); woOpen = null;
       B.resolveCopas(state); save('W.O. cargado: 6-0'); render(); return;
+    }
+    if (b.dataset.clear) {
+      const m = findMatch(b.dataset.clear); m.sa = null; m.sb = null; delete m.wo; delete m.endedAt;
+      B.resolveCopas(state); save('Resultado borrado: vuelve a sin jugar'); render(); return;
     }
     if (b.dataset.live) {
       const m = findMatch(b.dataset.live); m.live = !m.live;
@@ -244,8 +265,8 @@
       const a = sa === '' ? NaN : Number(sa), c = sb === '' ? NaN : Number(sb);
       const err = B.validResult(a, c);
       if (err) { card.querySelector(`[data-err="${id}"]`).textContent = err; return; }
-      const m = findMatch(id); m.sa = a; m.sb = c; m.live = false; delete m.wo;
-      B.resolveCopas(state); save('Resultado guardado'); render(); return;
+      const m = findMatch(id); m.sa = a; m.sb = c; delete m.wo; if (!m.endedAt) m.endedAt = Date.now();
+      B.resolveCopas(state); save('Resultado guardado · el siguiente de la mesa pasa a En juego'); render(); return;
     }
     const act = b.dataset.act; if (!act) return;
     if (needsConfirm(b)) return;
@@ -265,6 +286,7 @@
     const t = state.teams.find(x => x.id === +f.dataset.team); t.players[+f.dataset.i] = f.value.trim();
     save('Nombre guardado');
   });
+  setInterval(() => { if (!$('#app').hidden && !document.activeElement.matches('input,select')) render(); }, 30000); // reloj
   B.Store.subscribe(s => { state = s; if (!$('#app').hidden && !document.activeElement.matches('input')) render(); });
 
   if (isIn()) showApp(); else $('#login').hidden = false;
