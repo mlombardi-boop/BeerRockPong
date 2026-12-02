@@ -43,7 +43,7 @@
   /* ---- tabla general ---- */
   function vTabla() {
     const rk = B.standings(state);
-    let h = `<div class="title"><div><h2>Tabla <em>general</em></h2><p class="sub">Orden: puntos, después vasos a favor, después bonus y después el partido entre ellos.</p></div></div><p class="hint">Deslizá la tabla para ver PJ, PG, PP, vasos y bonus →</p>
+    let h = `<div class="title"><div><h2>Tabla <em>general</em></h2><p class="sub">Orden: puntos; si empatan, +/−, después vasos a favor, después bonus y después el partido entre ellos.</p></div></div><p class="hint">Deslizá la tabla para ver PJ, PG, PP, vasos y bonus →</p>
       <div class="tbl-wrap"><table class="tbl num"><thead><tr><th class="pos">#</th><th class="team">Equipo</th><th>PJ</th><th>PG</th><th>PP</th><th>Vasos</th><th>Bonus</th><th class="dif">+/−</th><th class="pts">Pts</th></tr></thead><tbody>`;
     rk.forEach((r, i) => {
       const pos = i + 1, z = B.zoneOf(pos);
@@ -56,7 +56,8 @@
     });
     h += `</tbody></table></div>
       <div class="legend">${B.COPAS.map(c => `<span style="--z:${c.color}"><i></i>${c.name} · ${c.from}º a ${c.from + 3}º</span>`).join('')}</div>
-      <div class="rules"><b>Puntaje</b><span><strong>3 puntos</strong> por victoria</span><span><strong>+1</strong> por cada vaso en pie</span><span><strong>−1</strong> por cada vaso en pie del rival si perdés</span><span><strong>+1</strong> si ganan 6-0</span><span>+/− = vasos + bonus</span>
+      <div class="rules"><b>Puntaje</b><span><strong>3 puntos</strong> por victoria, 0 por derrota</span>
+        <p><strong>Desempate · +/−:</strong> +1 por cada vaso en pie al ganar, +1 de bonus si ganan 6-0, −1 por cada vaso en pie del rival al perder. Si sigue el empate: vasos a favor, bonus y partido entre ellos.</p>
         <p>Si hay empate en todos los aspectos: <strong>muerte súbita</strong>, un vaso, una persona.</p></div>`;
     return h;
   }

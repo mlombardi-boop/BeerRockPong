@@ -121,7 +121,7 @@
 
   /* ---------- puntaje y tabla ---------- */
   /* 3 puntos por victoria. +/−: el ganador suma 1 por vaso en pie (+1 de bonus si gana 6-0)
-     y el perdedor resta 1 por cada vaso que le quedó en pie al rival. Pts = 3 × PG + (+/−). */
+     y el perdedor resta 1 por cada vaso que le quedó en pie al rival. Pts = 3 × PG; el +/− solo desempata. */
   const PTS_WIN = 3;
   const score = rem => ({ w: rem + (rem === 6 ? 1 : 0), l: -rem });
   const played = m => m && m.sa != null && m.sb != null;
@@ -136,15 +136,16 @@
     const h2h = new Map();
     state.fixture.filter(played).forEach(m => {
       const w = rows.get(winner(m)), l = rows.get(loser(m)), s = score(rem(m));
-      w.pj++; w.pg++; w.vasos += rem(m); w.favor += rem(m); w.bonus += rem(m) === 6 ? 1 : 0; w.dif += s.w; w.pts += PTS_WIN + s.w;
-      l.pj++; l.pp++; l.vasos -= rem(m); l.dif += s.l; l.pts += s.l;
+      w.pj++; w.pg++; w.vasos += rem(m); w.favor += rem(m); w.bonus += rem(m) === 6 ? 1 : 0; w.dif += s.w; w.pts += PTS_WIN;
+      l.pj++; l.pp++; l.vasos -= rem(m); l.dif += s.l;
       h2h.set(key(m.a, m.b), winner(m));
     });
     const list = [...rows.values()];
-    /* orden: puntos, vasos a favor, bonus, partido entre ellos; si sigue, muerte súbita */
-    const tied = (x, y) => x.pts === y.pts && x.favor === y.favor && x.bonus === y.bonus;
+    /* orden: puntos (3 por victoria), +/−, vasos a favor, bonus, partido entre ellos; si sigue, muerte súbita */
+    const tied = (x, y) => x.pts === y.pts && x.dif === y.dif && x.favor === y.favor && x.bonus === y.bonus;
     list.sort((x, y) => {
       if (y.pts !== x.pts) return y.pts - x.pts;
+      if (y.dif !== x.dif) return y.dif - x.dif;
       if (y.favor !== x.favor) return y.favor - x.favor;
       if (y.bonus !== x.bonus) return y.bonus - x.bonus;
       const w = h2h.get(key(x.team.id, y.team.id));
