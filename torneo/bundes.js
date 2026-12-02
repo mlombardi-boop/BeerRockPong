@@ -201,6 +201,7 @@
           if (real) atraso = Math.max(0, Math.round((Math.max(ini, now - PASO * MIN) - sched(m)) / MIN));
           cursor = real ? Math.max(ini + PASO * MIN, now) : ini + PASO * MIN;
         } else { m.est = Math.max(sched(m), cursor); cursor = m.est + PASO * MIN; }
+        m.estReal = real;
         if (started && i === 0) m.live = true;
         if (started && i === 1) m.next = true;
       });
@@ -208,7 +209,8 @@
     }
     return { mesas, real, started, now };
   }
-  const horaEst = m => (m && m.est ? fmt(m.est) : '');
+  // hora estimada solo cuando ya hay resultados cargados con hora; si no, vale el horario fijo
+  const horaEst = m => (m && m.est && m.estReal ? fmt(m.est) : m ? hora(m) : '');
 
   function standings(state) {
     const rows = new Map(state.teams.map(t => [t.id, { team: t, pj: 0, pg: 0, pp: 0, vasos: 0, favor: 0, bonus: 0, dif: 0, pts: 0, ms: false }]));

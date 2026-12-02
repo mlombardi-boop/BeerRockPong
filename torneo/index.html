@@ -45,16 +45,52 @@
   const badge = st => `<span class="st-b ${st}"><span>${ST[st]}</span></span>`;
   const ord = (x, y) => (x.turno || 0) - (y.turno || 0) || x.round - y.round || +x.id.split('-')[1] - +y.id.split('-')[1];
 
+  /* ---- favoritos: cada uno sigue a sus equipos (se guarda en este celular) ---- */
+  const FAV_KEY = 'labundes-favs';
+  let favs = new Set(), buscando = false, q = '';
+  try { favs = new Set(JSON.parse(localStorage.getItem(FAV_KEY) || '[]')); } catch (e) {}
+  const saveFavs = () => { try { localStorage.setItem(FAV_KEY, JSON.stringify([...favs])); } catch (e) {} };
+  const isFav = id => favs.has(id);
+  const star = id => `<button class="star${isFav(id) ? ' on' : ''}" data-fav="${id}" aria-pressed="${isFav(id)}" aria-label="${isFav(id) ? 'Dejar de seguir' : 'Seguir'} a ${name(id)}">${isFav(id) ? '★' : '☆'}</button>`;
+  const norm = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  // dónde está un equipo ahora: jugando, próximo partido o terminado
+  function agendaDe(id, rk) {
+    const all = [...state.fixture.map(m => [m, `Partido ${m.round}`]), ...(state.copas ? B.COPAS.flatMap(c => [['sf1', 'Semi'], ['sf2', 'Semi'], ['f', 'Final']].map(([k, l]) => [state.copas[c.id][k], `${c.name} · ${l}`])) : [])];
+    const mine = all.filter(([m]) => m.a === id || m.b === id);
+    const vs = m => name(m.a === id ? m.b : m.a);
+    const now = mine.find(([m]) => B.status(m) === 'juego');
+    if (now) return `<b class="now">Jugando ahora · Mesa ${B.mesaDe(now[0])}</b> vs ${vs(now[0])}`;
+    const next = mine.filter(([m]) => !B.played(m) && m.a != null && m.b != null).sort(([x], [y]) => (x.est || 0) - (y.est || 0) || B.turnoDe(x) - B.turnoDe(y))[0];
+    if (next) { const m = next[0], st = B.status(m); return `<b>${st === 'sig' ? 'Siguiente' : 'Próximo'} · ${B.horaEst(m) || B.hora(m)} · Mesa ${B.mesaDe(m)}</b> vs ${vs(m)} <small>${next[1]}</small>`; }
+    const pos = rk.findIndex(r => r.team.id === id) + 1;
+    return `<b>Sin partidos pendientes</b> · ${pos}º en la tabla`;
+  }
+  function misEquipos() {
+    const rk = B.standings(state);
+    let h = '<section class="fav">';
+    if (favs.size) h += [...favs].filter(id => state.teams.some(t => t.id === id)).map(id => `<div class="fav-row">${star(id)}<div><div class="fav-n">${name(id)}</div><div class="fav-a">${agendaDe(id, rk)}</div></div></div>`).join('');
+    if (!favs.size || buscando) {
+      h += `<label class="search"><span>${favs.size ? 'Seguir otro equipo' : 'Buscá tu nombre y seguí a tu equipo'}</span><input id="buscar" type="search" autocomplete="off" placeholder="Ej.: Paula, Vallve…" value="${B.esc(q)}"></label><div id="resultados">${resultados()}</div>`;
+    } else h += '<button class="link" data-buscar>+ Seguir otro equipo</button>';
+    return h + '</section>';
+  }
+  function resultados() {
+    if (q.trim().length < 2) return '';
+    const t = norm(q.trim());
+    const hits = state.teams.filter(x => x.players.some(p => norm(p).includes(t)));
+    return hits.length ? hits.map(x => `<div class="hit">${star(x.id)}<span>${name(x.id)}</span></div>`).join('') : '<p class="foot">No encontramos ese nombre.</p>';
+  }
+
   /* ---- tabla general ---- */
   function vTabla() {
     const rk = B.standings(state);
-    let h = `<div class="title"><div><h2>Tabla <em>general</em></h2><p class="sub">Orden: puntos; si empatan, +/−, después vasos a favor, después bonus y después el partido entre ellos.</p></div></div><div class="alert"><b>Importante</b><span>Todos los partidos duran máximo 15 minutos.</span></div><p class="hint">Deslizá la tabla para ver PJ, PG, PP, vasos y bonus →</p>
+    let h = `${misEquipos()}<div class="title"><h2>Tabla <em>general</em></h2></div><div class="alert"><b>Importante</b><span>Todos los partidos duran máximo 15 minutos.</span></div><p class="hint">Deslizá la tabla para ver PJ, PG, PP, vasos y bonus →</p>
       <div class="tbl-wrap"><table class="tbl num"><thead><tr><th class="pos">#</th><th class="team">Equipo</th><th>PJ</th><th>PG</th><th>PP</th><th>Vasos</th><th>Bonus</th><th class="dif">+/−</th><th class="pts">Pts</th></tr></thead><tbody>`;
     rk.forEach((r, i) => {
       const pos = i + 1, z = B.zoneOf(pos);
-      h += `<tr class="${B.CUTS.includes(pos) ? 'cut' : ''}" style="--z:${z ? z.color : 'transparent'}">
+      h += `<tr class="${B.CUTS.includes(pos) ? 'cut' : ''}${isFav(r.team.id) ? ' is-fav' : ''}" style="--z:${z ? z.color : 'transparent'}">
         <td class="pos">${pos}</td>
-        <td class="team">${r.ms ? `<button class="ms ${r.ms}" data-info="${r.ms}">Muerte súbita</button>` : ''}${name(r.team.id)}</td>
+        <td class="team">${star(r.team.id)}${r.ms ? `<button class="ms ${r.ms}" data-info="${r.ms}">Muerte súbita</button>` : ''}${name(r.team.id)}</td>
         <td class="st">${r.pj}</td><td class="st">${r.pg}</td><td class="st">${r.pp}</td><td class="st">${r.vasos > 0 ? '+' : ''}${r.vasos}</td><td class="st">${r.bonus}</td>
         <td class="dif${r.dif < 0 ? ' neg' : ''}">${r.dif > 0 ? '+' : ''}${r.dif}</td>
         <td class="pts${r.pts < 0 ? ' neg' : ''}">${r.pts}</td></tr>`;
@@ -63,6 +99,7 @@
       <div class="legend">${B.COPAS.map(c => `<span style="--z:${c.color}"><i></i>${c.name} · ${c.from}º a ${c.from + 3}º</span>`).join('')}</div>
       ${rk.muerte.some(g => !g.done) ? '<p class="foot">Tocá <span class="ms gris">Muerte súbita</span> para ver qué significa.</p>' : ''}
       <div class="rules"><b>Puntaje</b><span>3 puntos por victoria, 0 por derrota</span>
+        <p><strong>Orden de la tabla:</strong> puntos; si empatan, +/−, después vasos a favor, después bonus y después el partido entre ellos.</p>
         <p><strong>Desempate · +/−:</strong> +1 por cada vaso en pie al ganar, +1 de bonus si ganan 6-0, −1 por cada vaso en pie del rival al perder. Si sigue el empate: vasos a favor, bonus y partido entre ellos.</p>
         <p>Si hay empate en todos los aspectos: <strong>muerte súbita</strong>, un vaso, una persona.</p>
         <p>Todos los partidos duran máximo 15 minutos. Si un equipo no se presenta, pierde 6-0.</p></div>`;
@@ -72,9 +109,10 @@
   /* ---- partido (tarjeta) ---- */
   function card(m, label) {
     const st = B.status(m), done = st === 'final', w = B.winner(m);
-    const side = (id, sc) => `<div class="side${!done ? '' : id === w ? ' win' : ' lose'}"><span>${name(id)}</span>${done ? `<span class="sc num">${sc}</span>` : ''}</div>`;
+    const side = (id, sc) => `<div class="side${!done ? '' : id === w ? ' win' : ' lose'}"><span>${isFav(id) ? '<i class="fs">★</i>' : ''}${name(id)}</span>${done ? `<span class="sc num">${sc}</span>` : ''}</div>`;
     const est = !done && m.est && B.horaEst(m) !== B.hora(m) ? ` <i class="est">est. ${B.horaEst(m)}</i>` : '';
-    return `<div class="m ${st}"><div class="top"><small>${label}${m.wo ? ' · W.O.' : ''}${est}</small>${badge(st)}</div>${side(m.a, m.sa)}${side(m.b, m.sb)}</div>`;
+    const fv = isFav(m.a) || isFav(m.b) ? ' is-fav' : '';
+    return `<div class="m ${st}${fv}"><div class="top"><small>${label}${m.wo ? ' · W.O.' : ''}${est}</small>${badge(st)}</div>${side(m.a, m.sa)}${side(m.b, m.sb)}</div>`;
   }
 
   /* ---- muerte súbita: partido de desempate ---- */
@@ -100,7 +138,7 @@
     const r = ronda == null ? cur : ronda;
     let h = `<div class="title"><div><h2>Par<em>tidos</em></h2><p class="sub">Cada mesa con sus partidos en orden.</p></div></div>
       <div class="pills">${[1, 2, 3].map(n => `<button data-ronda="${n}" class="${r === n ? 'on' : ''}"><span>Partido ${n}</span></button>`).join('')}<button data-ronda="copas" class="${r === 'copas' ? 'on' : ''}"><span>Copas</span></button></div>
-      ${reloj()}${msCards(B.standings(state))}<p class="hint">Deslizá para ver las otras mesas →</p><div class="lanes">`;
+      ${favs.size ? misEquipos() : ''}${reloj()}${msCards(B.standings(state))}<p class="hint">Deslizá para ver las otras mesas →</p><div class="lanes">`;
     for (let mesa = 1; mesa <= B.MESAS; mesa++) {
       let ms = [];
       if (r !== 'copas') ms = state.fixture.filter(m => m.mesa === mesa && (!r || m.round === r)).sort(ord).map(m => [m, `Partido ${m.round} · ${B.hora(m)}`]);
@@ -131,6 +169,8 @@
     h += `<div class="copa-h" style="--c:${c.color}"><i></i><b>${c.name}</b><small>${c.from}º a ${c.from + 3}º de la tabla</small></div>`;
     if (!state.copas) return h + `<div class="empty">Las copas se arman cuando termina la fase general.</div>`;
     const k = state.copas[c.id], champ = B.winner(k.f);
+    // campeón arriba, así se ve sin deslizar
+    if (champ != null) h += `<div class="champ top" style="--c:${c.color}"><small>🏆 Campeón ${c.name}</small><b>${name(champ)}</b></div>`;
     h += `<p class="hint">Deslizá para ver la final →</p><div class="bracket" style="--c:${c.color}">
       <div class="col sf"><div class="lbl">Semis</div><div class="slots">${slot(k.sf1, `1º vs 4º · M${B.mesaDe(k.sf1, c)} · ${B.hora(k.sf1)}`)}${slot(k.sf2, `2º vs 3º · M${B.mesaDe(k.sf2, c)} · ${B.hora(k.sf2)}`)}</div></div>
       <div class="col f"><div class="lbl">Final</div><div class="slots">${slot(k.f, `Final · M${B.mesaDe(k.f, c)} · ${B.hora(k.f)}`)}</div></div>
@@ -150,6 +190,7 @@
       <p>Si empatan 3 o más, el ganador se queda con el lugar de arriba y el resto vuelve a jugar.</p>`],
   };
   function info(k) { const [t, b] = INFO[k] || INFO.gris; $('#infoT').textContent = t; $('#infoB').innerHTML = b; $('#info').hidden = false; }
+  document.addEventListener('input', e => { if (e.target.id === 'buscar') { q = e.target.value; $('#resultados').innerHTML = resultados(); } });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#info').hidden = true; });
 
   /* reloj y cómo viene cada mesa */
@@ -173,15 +214,18 @@
     if (t) { tab = t.dataset.tab; history.replaceState(null, '', '#' + tab); render(); return; }
     const c = e.target.closest('button[data-copa]');
     if (c) { copa = c.dataset.copa; render(); return; }
+    const fb = e.target.closest('[data-fav]');
+    if (fb) { const id = +fb.dataset.fav; favs.has(id) ? favs.delete(id) : favs.add(id); saveFavs(); if (favs.has(id)) { buscando = false; q = ''; } render(); return; }
+    if (e.target.closest('[data-buscar]')) { buscando = true; render(); const i = $('#buscar'); if (i) i.focus(); return; }
     const inf = e.target.closest('[data-info]');
     if (inf) { info(inf.dataset.info); return; }
     if (e.target.closest('[data-close]') || e.target.id === 'info') { $('#info').hidden = true; return; }
     const rd = e.target.closest('button[data-ronda]');
     if (rd) { ronda = rd.dataset.ronda === 'copas' ? 'copas' : +rd.dataset.ronda; render(); }
   });
-  B.Store.subscribe(s => { state = s; render(); });
-  setInterval(() => { const s = B.Store.load(); if (s.updated !== state.updated) { state = s; render(); } }, 5000);
-  setInterval(() => { if (!document.querySelector('#info:not([hidden])')) render(); }, 30000); // reloj y estimaciones
+  B.Store.subscribe(s => { state = s; if (document.activeElement.id !== 'buscar') render(); });
+  setInterval(() => { const s = B.Store.load(); if (s.updated !== state.updated) { state = s; if (document.activeElement.id !== 'buscar') render(); } }, 5000);
+  setInterval(() => { if (!document.querySelector('#info:not([hidden])') && document.activeElement.id !== 'buscar') render(); }, 30000); // reloj y estimaciones
   render();
 })();
 </script>

@@ -281,3 +281,45 @@ button.ms{border:0;cursor:pointer;font-family:var(--f-label)}
 
 .st-b{white-space:nowrap;flex:none}
 .m .top small{min-width:0}
+
+/* ---------- pasada visual ---------- */
+/* grises más legibles en un bar oscuro */
+.m .side.lose{color:#5F584D}
+.m .side .sc{color:#8C8478}
+.tbl .dif.neg,.tbl .pts.neg{color:#6F675B}
+.sub,.foot,.hint{color:#5F584D}
+/* cabecera y títulos más compactos en el celu: la tabla arranca antes */
+@media (max-width:600px){
+  .head .wrap{padding-block:10px 8px;gap:12px}
+  .head img{width:50px;height:50px}
+  .head h1{font-size:46px}
+  .tabs button{padding-block:9px 6px}
+  main{padding-top:12px}
+  h2{font-size:36px}
+  .title{margin-bottom:8px}
+  .sim{margin-bottom:10px}
+  .alert{padding:6px 10px;font-size:13px}
+}
+.champ.top{margin:0 0 12px}
+
+/* favoritos */
+.star{border:0;background:transparent;color:#B3AB9E;font-size:18px;line-height:1;padding:0 6px 0 0;cursor:pointer;vertical-align:-1px}
+.star.on{color:var(--oro)}
+.tbl tr.is-fav td{background:#FFF4D6}
+.tbl tr.is-fav td.team{font-weight:700}
+.m.is-fav{box-shadow:0 0 0 2px var(--oro)}
+.m.is-fav.juego{box-shadow:0 0 0 2px var(--red),0 0 0 4px var(--oro)}
+.fs{font-style:normal;color:var(--oro);margin-right:4px}
+section.fav{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--oro);border-radius:12px;padding:10px 12px;margin-bottom:14px;display:grid;gap:8px}
+.fav-row{display:grid;grid-template-columns:auto 1fr;gap:4px;align-items:start}
+.fav-row .star{font-size:22px;padding-top:2px}
+.fav-n{font-weight:700;font-size:14px;line-height:1.25}
+.fav-a{font-size:13px;color:var(--ink-2);margin-top:2px}
+.fav-a b{font-family:var(--f-label);font-weight:700;font-size:14px;letter-spacing:.02em}
+.fav-a b.now{color:var(--red)}
+.fav-a small{color:var(--muted)}
+.search{display:grid;gap:4px;font-family:var(--f-label);font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.search input{font-family:var(--f-body);font-size:16px;font-weight:500;letter-spacing:0;text-transform:none;border:1px solid var(--line);border-radius:8px;padding:9px 10px;background:#fff;color:var(--ink);width:100%}
+.hit{display:flex;align-items:center;gap:2px;font-size:14px;font-weight:600;padding:6px 0;border-top:1px dashed var(--line)}
+.hit .star{font-size:22px}
+.link{border:0;background:transparent;color:var(--red);font-family:var(--f-label);font-weight:700;font-size:14px;letter-spacing:.04em;text-align:left;padding:0}
