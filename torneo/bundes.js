@@ -157,7 +157,7 @@
   /* 3 puntos por victoria. +/−: el ganador suma 1 por vaso en pie (+1 de bonus si gana 6-0)
      y el perdedor resta 1 por cada vaso que le quedó en pie al rival. Pts = 3 × PG; el +/− solo desempata. */
   const PTS_WIN = 3;
-  const score = rem => ({ w: rem + (rem === 6 ? 1 : 0), l: -rem });
+  const score = rem => ({ w: rem, l: -rem }); // +/− = diferencia de vasos; el bonus del 6-0 va aparte
   const played = m => m && m.sa != null && m.sb != null;
   // empate de vasos a los 15 minutos: se define por muerte súbita y queda guardado quién ganó (msw), con diferencia 0
   const winner = m => (played(m) ? (m.sa > m.sb ? m.a : m.sa < m.sb ? m.b : m.msw ?? null) : null);
