@@ -122,7 +122,7 @@
     const side = (id, sc) => `<div class="side${!done ? '' : id === w ? ' win' : ' lose'}"><span>${isFav(id) ? '<i class="fs">★</i>' : ''}${name(id)}</span>${done ? `<span class="sc num">${sc}</span>` : ''}</div>`;
     const est = !done && m.est && B.horaEst(m) !== B.hora(m) ? ` <i class="est">est. ${B.horaEst(m)}</i>` : '';
     const fv = isFav(m.a) || isFav(m.b) ? ' is-fav' : '';
-    return `<div class="m ${st}${fv}"><div class="top"><small>${label}${m.msw != null && m.sa === m.sb && done ? ' · Muerte súbita' : ''}${est}</small>${badge(st)}</div>${side(m.a, m.sa)}${side(m.b, m.sb)}</div>`;
+    return `<div class="m ${st}${fv}"><div class="top"><small>${label}${est}</small>${badge(st)}</div>${side(m.a, m.sa)}${side(m.b, m.sb)}</div>`;
   }
 
   /* ---- muerte súbita: partido de desempate ---- */
