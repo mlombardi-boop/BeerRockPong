@@ -112,7 +112,10 @@ table.tbl{border-collapse:separate;border-spacing:0;width:100%;min-width:640px}
   table.tbl{min-width:560px}
   .tbl th,.tbl td{padding:7px 5px}
   .tbl .pos{font-size:20px;width:34px;border-left-width:5px;padding-inline:4px}
-  .tbl .team{font-size:12.5px;min-width:190px}
+  .tbl .team{font-size:12.5px;min-width:0}
+  .tbl thead th{letter-spacing:.03em;padding-inline:3px;font-size:11px}
+  .tbl thead th.two{line-height:1;padding-block:4px}
+  .tbl td.st{padding-inline:3px}
   table.tbl{min-width:0}
   .tbl td.st{font-size:15px;width:36px}
   .tbl .dif{font-size:15px;width:44px;right:44px}

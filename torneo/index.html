@@ -94,8 +94,8 @@
   /* ---- tabla general ---- */
   function vTabla() {
     const rk = B.standings(state);
-    let h = `${misEquipos()}<div class="title"><h2>Tabla <em>general</em></h2></div><div class="alert"><b>Importante</b><span>Todos los partidos duran máximo 15 minutos. Al tiempo, gana el que tiene más vasos en pie.</span></div>${estadoCopas(rk)}<p class="hint">Deslizá la tabla para ver partidos jugados, vasos a favor y bonus →</p>
-      <div class="tbl-wrap"><table class="tbl num"><thead><tr><th class="pos">#</th><th class="team">Equipo</th><th>PJ</th><th>A favor</th><th>Bonus</th><th class="dif">+/−</th><th class="pts">Pts</th></tr></thead><tbody>`;
+    let h = `${misEquipos()}<div class="title"><h2>Tabla <em>general</em></h2></div><div class="alert"><b>Importante</b><span>Todos los partidos duran máximo 15 minutos. Al tiempo, gana el que tiene más vasos en pie.</span></div>${estadoCopas(rk)}
+      <div class="tbl-wrap"><table class="tbl num"><thead><tr><th class="pos">#</th><th class="team">Equipo</th><th>PJ</th><th class="two">A<br>favor</th><th>Bonus</th><th class="dif">+/−</th><th class="pts">Pts</th></tr></thead><tbody>`;
     rk.forEach((r, i) => {
       const pos = i + 1, z = B.zoneOf(pos);
       h += `<tr class="${B.CUTS.includes(pos) ? 'cut' : ''}${isFav(r.team.id) ? ' is-fav' : ''}" style="--z:${z ? z.color : 'transparent'}">
