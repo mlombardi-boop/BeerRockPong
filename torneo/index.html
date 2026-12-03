@@ -81,16 +81,26 @@
     return hits.length ? hits.map(x => `<div class="hit">${star(x.id)}<span>${name(x.id)}</span></div>`).join('') : '<p class="foot">No encontramos ese nombre.</p>';
   }
 
+  /* copas confirmadas cuando están todos los resultados de la fase general (y no queda muerte súbita) */
+  function estadoCopas(rk) {
+    const total = state.fixture.length, done = state.fixture.filter(B.played).length;
+    if (!done) return '';
+    const ms = rk.muerte.some(g => g.confirmed && !g.done);
+    if (done === total && !ms) return '<div class="cstate ok"><b>Copas confirmadas</b><span>Terminó la fase general: así quedan Oro, Plata y Bronce.</span></div>';
+    if (done === total) return '<div class="cstate"><b>Falta la muerte súbita</b><span>Las copas se confirman cuando se juega el desempate.</span></div>';
+    return `<div class="cstate"><b>Copas provisorias</b><span>Van ${done} de ${total} partidos. Se confirman al terminar la fase general.</span></div>`;
+  }
+
   /* ---- tabla general ---- */
   function vTabla() {
     const rk = B.standings(state);
-    let h = `${misEquipos()}<div class="title"><h2>Tabla <em>general</em></h2></div><div class="alert"><b>Importante</b><span>Todos los partidos duran máximo 15 minutos.</span></div><p class="hint">Deslizá la tabla para ver PJ, PG, PP, vasos y bonus →</p>
+    let h = `${misEquipos()}<div class="title"><h2>Tabla <em>general</em></h2></div><div class="alert"><b>Importante</b><span>Todos los partidos duran máximo 15 minutos. Al tiempo, gana el que tiene más vasos en pie.</span></div>${estadoCopas(rk)}<p class="hint">Deslizá la tabla para ver PJ, PG, PP, vasos y bonus →</p>
       <div class="tbl-wrap"><table class="tbl num"><thead><tr><th class="pos">#</th><th class="team">Equipo</th><th>PJ</th><th>PG</th><th>PP</th><th>Vasos</th><th>Bonus</th><th class="dif">+/−</th><th class="pts">Pts</th></tr></thead><tbody>`;
     rk.forEach((r, i) => {
       const pos = i + 1, z = B.zoneOf(pos);
       h += `<tr class="${B.CUTS.includes(pos) ? 'cut' : ''}${isFav(r.team.id) ? ' is-fav' : ''}" style="--z:${z ? z.color : 'transparent'}">
         <td class="pos">${pos}</td>
-        <td class="team">${star(r.team.id)}${r.ms ? `<button class="ms ${r.ms}" data-info="${r.ms}">Muerte súbita</button>` : ''}${name(r.team.id)}</td>
+        <td class="team">${star(r.team.id)}${r.ms ? `<button class="ms ${r.ms}" data-info="${r.ms}">Muerte súbita</button>` : ''}${B.esc(B.teamShort(state, r.team.id))}</td>
         <td class="st">${r.pj}</td><td class="st">${r.pg}</td><td class="st">${r.pp}</td><td class="st">${r.vasos > 0 ? '+' : ''}${r.vasos}</td><td class="st">${r.bonus}</td>
         <td class="dif${r.dif < 0 ? ' neg' : ''}">${r.dif > 0 ? '+' : ''}${r.dif}</td>
         <td class="pts${r.pts < 0 ? ' neg' : ''}">${r.pts}</td></tr>`;
@@ -102,7 +112,7 @@
         <p><strong>Orden de la tabla:</strong> puntos; si empatan, +/−, después vasos a favor, después bonus y después el partido entre ellos.</p>
         <p><strong>Desempate · +/−:</strong> +1 por cada vaso en pie al ganar, +1 de bonus si ganan 6-0, −1 por cada vaso en pie del rival al perder. Si sigue el empate: vasos a favor, bonus y partido entre ellos.</p>
         <p>Si hay empate en todos los aspectos: <strong>muerte súbita</strong>, un vaso, una persona.</p>
-        <p>Todos los partidos duran máximo 15 minutos. Si un equipo no se presenta, pierde 6-0.</p></div>`;
+        <p>Todos los partidos duran máximo 15 minutos. Al cumplirse, gana el que tiene más vasos en pie y se computa la diferencia (por ejemplo, 4 contra 1 cuenta como 3-0). Si un equipo no se presenta, pierde 6-0.</p></div>`;
     return h;
   }
 
@@ -138,7 +148,7 @@
     const r = ronda == null ? cur : ronda;
     let h = `<div class="title"><div><h2>Par<em>tidos</em></h2><p class="sub">Cada mesa con sus partidos en orden.</p></div></div>
       <div class="pills">${[1, 2, 3].map(n => `<button data-ronda="${n}" class="${r === n ? 'on' : ''}"><span>Partido ${n}</span></button>`).join('')}<button data-ronda="copas" class="${r === 'copas' ? 'on' : ''}"><span>Copas</span></button></div>
-      ${favs.size ? misEquipos() : ''}${reloj()}${msCards(B.standings(state))}<p class="hint">Deslizá para ver las otras mesas →</p><div class="lanes">`;
+      ${favs.size ? misEquipos() : ''}${B.ahoraHTML(state, ag)}${msCards(B.standings(state))}<p class="hint">Deslizá para ver las otras mesas →</p><div class="lanes">`;
     for (let mesa = 1; mesa <= B.MESAS; mesa++) {
       let ms = [];
       if (r !== 'copas') ms = state.fixture.filter(m => m.mesa === mesa && (!r || m.round === r)).sort(ord).map(m => [m, `Partido ${m.round} · ${B.hora(m)}`]);
@@ -195,14 +205,7 @@
 
   /* reloj y cómo viene cada mesa */
   const atrasoChip = mesa => { const x = ag.mesas[mesa]; if (!x || !x.real || x.terminada) return ''; return x.atraso >= 5 ? `<em class="late">+${x.atraso} min</em> ` : '<em class="ontime">En horario</em> '; };
-  function reloj() {
-    const ms = [1, 2, 3].map(n => ({ n, ...ag.mesas[n] }));
-    const chips = ms.map(x => {
-      const st = x.terminada ? 'Terminada' : !x.real ? (x.actual ? `${x.actual.live ? 'Ahora' : 'Arranca'} ${B.hora(x.actual)}` : '—') : x.atraso >= 5 ? `+${x.atraso} min` : 'En horario';
-      return `<span class="rc${x.real && x.atraso >= 5 ? ' late' : ''}"><b>M${x.n}</b>${st}</span>`;
-    }).join('');
-    return `<div class="reloj"><span class="hh num">${B.fmt(ag.now)}</span><span class="rcs">${chips}</span></div>`;
-  }
+
 
   function render() {
     ag = B.agenda(state);

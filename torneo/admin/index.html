@@ -91,22 +91,29 @@
   }
 
   /* ---- carga de un resultado ---- */
+  /* carga en dos toques: 1) quién ganó  2) cuántos vasos.
+     Terminado normal: vasos en pie del ganador. Por tiempo (15 min): la diferencia de vasos. */
+  const pick = {};
   function resForm(m, label) {
-    const st = B.status(m);
+    const st = B.status(m), done = B.played(m);
+    const w = pick[m.id] ?? B.winner(m);
+    const cur = done && B.winner(m) === w ? B.rem(m) : null;
+    const short = id => B.esc(B.teamShort(state, id));
     return `<div class="am ${st}" data-form="${m.id}">
       <div class="top"><small>${label}</small>${badge(st)}</div>
       ${choque(m)}
-      ${st !== 'final' ? `<label class="mesa-sel">Mesa <select data-mesa="${m.id}">${[1, 2, 3].map(n => `<option${n === m.mesa ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
-      <div class="rs">
-        <span class="nm">${name(m.a)}</span><input type="number" inputmode="numeric" min="0" max="6" data-s="a" value="${m.sa ?? ''}" aria-label="Vasos en pie de ${name(m.a)}">
-        <span class="nm">${name(m.b)}</span><input type="number" inputmode="numeric" min="0" max="6" data-s="b" value="${m.sb ?? ''}" aria-label="Vasos en pie de ${name(m.b)}">
-      </div>
-      <div class="act"><button class="btn sm red" data-save="${m.id}">${st === 'final' ? 'Corregir' : 'Guardar'}</button>
-        ${st !== 'final' ? `${woOpen === m.id
-            ? `<span class="wo-q">¿Quién no vino?</span><button class="btn xs ghost" data-wo="${m.id}" data-absent="a">${B.esc(B.teamName(state, m.a).split(' · ')[0])}</button><button class="btn xs ghost" data-wo="${m.id}" data-absent="b">${B.esc(B.teamName(state, m.b).split(' · ')[0])}</button>`
-            : `<button class="wo-link" data-wo-open="${m.id}">W.O.</button>`}` : `${m.wo ? '<span class="wo-q">W.O.</span>' : ''}<button class="wo-link" data-clear="${m.id}">Borrar resultado</button>`}
-        <span class="err" data-err="${m.id}"></span></div>
+      ${st !== 'final' ? `<label class="mesa-sel">Mesa <select data-mesa="${m.id}">${[1, 2, 3].map(n => `<option${n === B.mesaDe(m) ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
+      <div class="q">1 · ¿Quién ganó?</div>
+      <div class="tws">${[m.a, m.b].map(id => `<button class="tw${w === id ? ' on' : ''}" data-win="${m.id}" data-t="${id}">${short(id)}</button>`).join('')}</div>
+      <div class="q">2 · Vasos en pie del ganador <span>(por tiempo: la diferencia)</span></div>
+      <div class="nums">${[1, 2, 3, 4, 5, 6].map(n => `<button class="nb${cur === n ? ' on' : ''}" data-n="${n}" data-m="${m.id}"${w == null ? ' disabled' : ''}>${n}</button>`).join('')}</div>
+      ${done ? `<div class="act"><button class="wo-link" data-clear="${m.id}">Borrar resultado</button></div>` : ''}
     </div>`;
+  }
+  // resumen de una línea para los finalizados (se abre para corregir)
+  function foldLine(m, label) {
+    const w = B.winner(m), l = w === m.a ? m.b : m.a;
+    return `<details class="fold"><summary><small>${label}</small><span><b>${B.esc(B.teamShort(state, w))}</b> ${B.rem(m)}-0 ${B.esc(B.teamShort(state, l))}</span></summary>${resForm(m, label)}</details>`;
   }
   // aviso de choque: otro partido sin jugar en la misma mesa y el mismo horario
   function choque(m) {
@@ -154,13 +161,13 @@
   /* ---- 2. Resultados de la fase general: un carril por mesa ---- */
   function vGeneral() {
     const done = state.fixture.filter(B.played).length;
-    let h = `<div class="title"><div><h2>Fase <em>general</em></h2><p class="sub">Vasos en pie del ganador contra 0 del perdedor. Lo guardado baja en gris.</p></div><span class="counter num">${done}/${state.fixture.length} <small>cargados</small></span></div>
-      ${reloj()}${msForms()}<p class="hint">Deslizá para ver las otras mesas →</p><div class="lanes">`;
+    let h = `<div class="title"><div><h2>Fase <em>general</em></h2><p class="sub">Dos toques: quién ganó y cuántos vasos. Lo guardado baja plegado.</p></div><span class="counter num">${done}/${state.fixture.length} <small>cargados</small></span></div>
+      ${B.ahoraHTML(state, ag)}${msForms()}<p class="hint">Deslizá para ver las otras mesas →</p><div class="lanes">`;
     for (let mesa = 1; mesa <= B.MESAS; mesa++) {
       const ms = ordered(state.fixture.filter(m => m.mesa === mesa));
       const firstDone = ms.findIndex(B.played);
       h += `<section class="mesa"><header><b>Mesa <span>${mesa}</span></b><small>${atrasoChip(mesa)}${ms.length - ms.filter(B.played).length} por jugar</small></header>
-        ${ms.map((m, i) => (i === firstDone ? '<div class="done-sep">Finalizados</div>' : '') + resForm(m, `Partido ${m.round} · ${B.hora(m)}`)).join('')}</section>`;
+        ${ms.map((m, i) => { const l = `Partido ${m.round} · ${B.hora(m)}`; return (i === firstDone ? '<div class="done-sep">Finalizados · tocá para corregir</div>' : '') + (B.played(m) ? foldLine(m, l) : resForm(m, l)); }).join('')}</section>`;
     }
     return h + '</div>';
   }
@@ -168,9 +175,15 @@
   /* ---- 3. Resultados de copas ---- */
   function vCopas() {
     const pend = state.fixture.filter(m => !B.played(m)).length;
+    const msPend = B.standings(state).muerte.some(g => g.confirmed && !g.done);
     let h = `<div class="title"><div><h2>Co<em>pas</em></h2><p class="sub">${pend ? `Faltan ${pend} partidos de la fase general.` : 'Fase general completa.'} Se arman con la tabla del momento.</p></div>
-      <button class="btn red" data-act="armar">${state.copas ? 'Volver a armar copas' : 'Armar copas con la tabla actual'}</button></div>`;
-    if (B.standings(state).muerte.some(g => g.confirmed && !g.done)) h += '<p class="err" style="margin:0 0 12px">Hay una muerte súbita sin jugar: cargala en Fase general antes de armar las copas.</p>';
+      <button class="btn red" data-act="armar"${msPend ? ' disabled' : ''}>${state.copas ? 'Volver a armar copas' : 'Armar copas con la tabla actual'}</button></div>`;
+    if (state.copas && !msPend) {
+      const rk = B.standings(state).map(r => r.team.id);
+      const cambio = B.COPAS.some(c => { const sd = state.copas[c.id].seeds; return sd.some((id, i) => rk[c.from - 1 + i] !== id); });
+      if (cambio) h += `<p class="err" style="margin:0 0 12px">La tabla cambió desde que se armaron las copas.${B.copaMatches(state).some(B.played) ? ' Ya hay partidos de copa jugados: revisá antes de volver a armar.' : ' Tocá "Volver a armar copas".'}</p>`;
+    }
+    if (msPend) h += '<p class="err" style="margin:0 0 12px">Hay una muerte súbita sin jugar: cargala en Fase general. Hasta entonces no se pueden armar las copas.</p>';
     if (!state.copas) return h + '<div class="empty">Todavía no se armaron las copas.</div>';
     h += `<div class="pills">${B.COPAS.map(c => `<button data-copa="${c.id}" class="${c.id === copa ? 'on' : ''}" style="--c:${c.color}"><span>${c.name.replace('Copa ', '')}</span></button>`).join('')}</div>`;
     const c = B.COPAS.find(x => x.id === copa), k = state.copas[c.id], champ = B.winner(k.f);
@@ -258,6 +271,13 @@
     if (b.dataset.ok) {
       const t = state.teams.find(x => x.id === +b.dataset.ok); t.ok = !t.ok;
       save(t.ok ? `Equipo ${t.id} confirmado` : `Equipo ${t.id} editable`); render(); return;
+    }
+    if (b.dataset.win) { pick[b.dataset.win] = +b.dataset.t; render(); return; }
+    if (b.dataset.n) {
+      const m = findMatch(b.dataset.m), w = pick[m.id] ?? B.winner(m), n = +b.dataset.n;
+      if (w == null) return;
+      m.sa = w === m.a ? n : 0; m.sb = w === m.b ? n : 0; delete m.wo; if (!m.endedAt) m.endedAt = Date.now(); delete pick[m.id];
+      B.resolveCopas(state); save(`Guardado: ${B.teamShort(state, w).split(' · ')[0]} ganó ${n}-0`); render(); return;
     }
     if (b.dataset.save) {
       const id = b.dataset.save, card = document.querySelector(`[data-form="${id}"]`);

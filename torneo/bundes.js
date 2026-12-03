@@ -184,7 +184,8 @@
     let base = EVENTO;
     if (ends.length) { const d = new Date(Math.min(...ends)); d.setHours(19, 0, 0, 0); base = d.getTime(); }
     const real = ends.length > 0;
-    const started = all.some(([m]) => played(m)) || now >= base;
+    // lo en vivo (en juego, siguiente, atraso) corre recién cuando empieza el torneo
+    const started = real || now >= base;
     const sched = m => base + ((turnoDe(m) || 1) - 1) * PASO * MIN;
     const mesas = {};
     all.forEach(([m]) => { m.live = false; m.next = false; m.est = null; });
@@ -363,11 +364,33 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const teamById = (state, id) => state.teams.find(t => t.id === id);
   const teamName = (state, id) => (id == null ? 'A definir' : teamById(state, id).players.map(p => p.trim()).filter(Boolean).join(' · '));
+  /* apellidos para la tabla: todo lo que va después del primer nombre; si se repite en el equipo, con inicial */
+  const apellido = full => { const w = full.trim().split(/\s+/); return w.length > 1 ? w.slice(1).join(' ') : w[0]; };
+  function teamShort(state, id) {
+    if (id == null) return 'A definir';
+    const ps = teamById(state, id).players.map(p => p.trim()).filter(Boolean);
+    const ap = ps.map(apellido);
+    return ps.map((p, i) => (ap.filter(x => x === ap[i]).length > 1 ? `${p[0]}. ${ap[i]}` : ap[i])).join(' · ');
+  }
+  /* vista "Ahora": qué se juega en cada mesa y quién sigue */
+  function ahoraHTML(state, ag) {
+    const sn = id => esc(teamName(state, id)); // en partidos van los nombres completos
+    const vs = m => (m ? `${sn(m.a)} <i>vs</i> ${sn(m.b)}` : '—');
+    const rows = [1, 2, 3].map(n => {
+      const x = ag.mesas[n];
+      const late = ag.started && x.real && x.atraso >= 5 ? `<em class="late">+${x.atraso} min</em>` : ag.started && x.real && !x.terminada ? '<em class="ontime">En horario</em>' : '';
+      if (x.terminada) return `<div class="ah-r"><b>M${n}</b><span class="ah-m"><span class="ah-l">Mesa terminada</span></span></div>`;
+      const first = ag.started ? 'Ahora' : `Arranca ${hora(x.actual || {})}`;
+      return `<div class="ah-r"><b>M${n}</b><span class="ah-m"><span class="ah-l">${first}</span> ${vs(x.actual)}${x.siguiente ? `<br><span class="ah-l">Sigue ${horaEst(x.siguiente)}</span> ${vs(x.siguiente)}` : ''}</span>${late}</div>`;
+    }).join('');
+    const head = ag.started ? `<span class="hh num">${fmt(ag.now)}</span>` : '<span class="hh">Vie 11/12 · 19:00</span>';
+    return `<div class="ahora"><div class="ah-h">${head}<span class="ah-t">${ag.started ? 'En vivo' : 'Arranca el torneo'}</span></div>${rows}</div>`;
+  }
 
   window.Bundes = {
     COPAS, CUTS, MESAS, ROUNDS,
     drawFixture, standings, zoneOf, buildCopas, resolveCopas, copaMatches,
     simulateGeneral, simulateCopas, validResult, score, played, winner, rem,
-    Store, esc, teamName, teamById, initialState, status, hora, mesaDe, agenda, horaEst, fmt, turnoDe,
+    Store, esc, teamName, teamShort, ahoraHTML, teamById, initialState, status, hora, mesaDe, agenda, horaEst, fmt, turnoDe,
   };
 })();
