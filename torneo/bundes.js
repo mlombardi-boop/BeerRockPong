@@ -263,10 +263,7 @@
         if (rest.length > 1 && roles.size > 1) {
           rest.forEach(r => (r.ms = allPlayed ? 'roja' : 'gris'));
           groups.push({ key: gkey, teams: rest.map(r => r.team.id), from, to: from + rest.length - 1, confirmed: allPlayed, rounds });
-        } else {
-          if (rest.length > 1) rest.forEach(r => (r.eq = from)); // empate que no cambia nada: comparten puesto
-          if (rounds.length) groups.push({ key: gkey, teams: [], from: i + 1, to: j, confirmed: true, rounds, done: true });
-        }
+        } else if (rounds.length) groups.push({ key: gkey, teams: [], from: i + 1, to: j, confirmed: true, rounds, done: true });
       }
       i = j;
     }

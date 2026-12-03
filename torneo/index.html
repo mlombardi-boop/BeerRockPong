@@ -62,7 +62,7 @@
     if (now) return `<b class="now">Jugando ahora · Mesa ${B.mesaDe(now[0])}</b> vs ${vs(now[0])}`;
     const next = mine.filter(([m]) => !B.played(m) && m.a != null && m.b != null).sort(([x], [y]) => (x.est || 0) - (y.est || 0) || B.turnoDe(x) - B.turnoDe(y))[0];
     if (next) { const m = next[0], st = B.status(m); return `<b>${st === 'sig' ? 'Siguiente' : 'Próximo'} · ${B.horaEst(m) || B.hora(m)} · Mesa ${B.mesaDe(m)}</b> vs ${vs(m)} <small>${next[1]}</small>`; }
-    const i = rk.findIndex(r => r.team.id === id), pos = rk[i].eq || i + 1;
+    const pos = rk.findIndex(r => r.team.id === id) + 1;
     return `<b>Sin partidos pendientes</b> · ${pos}º en la tabla`;
   }
   function misEquipos() {
@@ -99,7 +99,7 @@
     rk.forEach((r, i) => {
       const pos = i + 1, z = B.zoneOf(pos);
       h += `<tr class="${B.CUTS.includes(pos) ? 'cut' : ''}${isFav(r.team.id) ? ' is-fav' : ''}" style="--z:${z ? z.color : 'transparent'}">
-        <td class="pos">${r.eq || pos}</td>
+        <td class="pos">${pos}</td>
         <td class="team">${isFav(r.team.id) ? star(r.team.id) : ''}${B.esc(B.teamName(state, r.team.id))}${r.ms ? `<br><button class="ms ${r.ms}" data-info="${r.ms}">Muerte súbita</button>` : ''}</td>
         <td class="st">${r.pj}</td><td class="st">${r.favor}</td><td class="st">${r.bonus}</td>
         <td class="dif${r.dif < 0 ? ' neg' : ''}">${r.dif > 0 ? '+' : ''}${r.dif}</td>
