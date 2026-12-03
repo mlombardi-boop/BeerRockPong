@@ -15,7 +15,7 @@
   <img src="/torneo/escudo.svg" alt="Escudo de La Bundes">
   <h1>LA BUNDES</h1>
 </div></header>
-<nav class="tabs" aria-label="Secciones"><div class="wrap" role="tablist">
+<nav class="tabs bottom" aria-label="Secciones"><div class="wrap" role="tablist">
   <button data-tab="tabla" class="on" role="tab">Tabla general</button>
   <button data-tab="partidos" role="tab">Partidos</button>
   <button data-tab="copas" role="tab">Copas</button>
@@ -70,7 +70,7 @@
     let h = '<section class="fav">';
     if (favs.size) h += [...favs].filter(id => state.teams.some(t => t.id === id)).map(id => `<div class="fav-row">${star(id)}<div><div class="fav-n">${name(id)}</div><div class="fav-a">${agendaDe(id, rk)}</div></div></div>`).join('');
     if (!favs.size || buscando) {
-      h += `<label class="search"><span>${favs.size ? 'Seguir otro equipo' : 'Buscá tu nombre y seguí a tu equipo'}</span><input id="buscar" type="search" autocomplete="off" placeholder="Ej.: Paula, Vallve…" value="${B.esc(q)}"></label><div id="resultados">${resultados()}</div>`;
+      h += `<label class="search"><span>${favs.size ? 'Seguir otro equipo' : 'Buscá tu nombre y seguí a tu equipo'}</span><input id="buscar" type="search" autocomplete="off" placeholder="Ej.: nombre o apellido…" value="${B.esc(q)}"></label><div id="resultados">${resultados()}</div>`;
     } else h += '<button class="link" data-buscar>+ Seguir otro equipo</button>';
     return h + '</section>';
   }
@@ -94,14 +94,14 @@
   /* ---- tabla general ---- */
   function vTabla() {
     const rk = B.standings(state);
-    let h = `${misEquipos()}<div class="title"><h2>Tabla <em>general</em></h2></div><div class="alert"><b>Importante</b><span>Todos los partidos duran máximo 15 minutos. Al tiempo, gana el que tiene más vasos en pie.</span></div>${estadoCopas(rk)}<p class="hint">Deslizá la tabla para ver PJ, PG, PP, vasos a favor y bonus →</p>
-      <div class="tbl-wrap"><table class="tbl num"><thead><tr><th class="pos">#</th><th class="team">Equipo</th><th>PJ</th><th>PG</th><th>PP</th><th>A favor</th><th>Bonus</th><th class="dif">+/−</th><th class="pts">Pts</th></tr></thead><tbody>`;
+    let h = `${misEquipos()}<div class="title"><h2>Tabla <em>general</em></h2></div><div class="alert"><b>Importante</b><span>Todos los partidos duran máximo 15 minutos. Al tiempo, gana el que tiene más vasos en pie.</span></div>${estadoCopas(rk)}<p class="hint">Deslizá la tabla para ver partidos jugados, vasos a favor y bonus →</p>
+      <div class="tbl-wrap"><table class="tbl num"><thead><tr><th class="pos">#</th><th class="team">Equipo</th><th>PJ</th><th>A favor</th><th>Bonus</th><th class="dif">+/−</th><th class="pts">Pts</th></tr></thead><tbody>`;
     rk.forEach((r, i) => {
       const pos = i + 1, z = B.zoneOf(pos);
       h += `<tr class="${B.CUTS.includes(pos) ? 'cut' : ''}${isFav(r.team.id) ? ' is-fav' : ''}" style="--z:${z ? z.color : 'transparent'}">
         <td class="pos">${pos}</td>
-        <td class="team">${star(r.team.id)}${B.esc(B.teamName(state, r.team.id))}${r.ms ? `<br><button class="ms ${r.ms}" data-info="${r.ms}">Muerte súbita</button>` : ''}</td>
-        <td class="st">${r.pj}</td><td class="st">${r.pg}</td><td class="st">${r.pp}</td><td class="st">${r.favor}</td><td class="st">${r.bonus}</td>
+        <td class="team">${isFav(r.team.id) ? star(r.team.id) : ''}${B.esc(B.teamName(state, r.team.id))}${r.ms ? `<br><button class="ms ${r.ms}" data-info="${r.ms}">Muerte súbita</button>` : ''}</td>
+        <td class="st">${r.pj}</td><td class="st">${r.favor}</td><td class="st">${r.bonus}</td>
         <td class="dif${r.dif < 0 ? ' neg' : ''}">${r.dif > 0 ? '+' : ''}${r.dif}</td>
         <td class="pts${r.pts < 0 ? ' neg' : ''}">${r.pts}</td></tr>`;
     });
