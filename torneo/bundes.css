@@ -377,3 +377,9 @@ section.fav{background:var(--card);border:1px solid var(--line);border-left:5px 
   body:has(.tabs.bottom){padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
   body:has(.tabs.bottom) .toast{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 }
+
+/* equipo seguido: su partido resaltado en todas las solapas */
+.m.is-fav{background:#FFF4D6;box-shadow:0 0 0 2px var(--oro);border-left:6px solid var(--oro)}
+.m.is-fav.juego{box-shadow:0 0 0 2px var(--red),0 0 0 4px var(--oro)}
+.m .side.mine{font-weight:700;color:var(--ink)}
+.m .side .fs{font-style:normal;color:var(--oro);margin-right:4px}

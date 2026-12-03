@@ -36,7 +36,7 @@
   let state = B.Store.load();
   let tab = (location.hash || '').slice(1);
   if (!['tabla', 'partidos', 'copas'].includes(tab)) tab = 'tabla';
-  let copa = 'oro';
+  let copa = 'oro', copaElegida = false;
   let ronda = null; // null = la que está en curso
   const $ = s => document.querySelector(s);
   const name = id => B.esc(B.teamName(state, id));
@@ -121,7 +121,7 @@
   /* ---- partido (tarjeta) ---- */
   function card(m, label) {
     const st = B.status(m), done = st === 'final', w = B.winner(m);
-    const side = (id, sc) => `<div class="side${!done ? '' : id === w ? ' win' : ' lose'}"><span>${isFav(id) ? '<i class="fs">★</i>' : ''}${name(id)}</span>${done ? `<span class="sc num">${sc}</span>` : ''}</div>`;
+    const side = (id, sc) => `<div class="side${!done ? '' : id === w ? ' win' : ' lose'}${isFav(id) ? ' mine' : ''}"><span>${isFav(id) ? '<i class="fs">★</i>' : ''}${name(id)}</span>${done ? `<span class="sc num">${sc}</span>` : ''}</div>`;
     const est = !done && m.est && B.horaEst(m) !== B.hora(m) ? ` <i class="est">est. ${B.horaEst(m)}</i>` : '';
     const fv = isFav(m.a) || isFav(m.b) ? ' is-fav' : '';
     return `<div class="m ${st}${fv}"><div class="top"><small>${label}${est}</small>${badge(st)}</div>${side(m.a, m.sa)}${side(m.b, m.sb)}</div>`;
@@ -174,7 +174,9 @@
     return `<div class="slot">${card(m, label)}</div>`;
   }
   function vCopas() {
-    let h = `<div class="title"><div><h2>Co<em>pas</em></h2><p class="sub">Semis 1º vs 4º y 2º vs 3º, y final.</p></div></div>`;
+    // si seguís un equipo que está en una copa, se abre esa copa
+    if (!copaElegida && state.copas) { const c = B.COPAS.find(x => ['sf1', 'sf2'].some(k => [state.copas[x.id][k].a, state.copas[x.id][k].b].some(isFav))); if (c) copa = c.id; }
+    let h = `${favs.size ? misEquipos() : ''}<div class="title"><div><h2>Co<em>pas</em></h2><p class="sub">Semis 1º vs 4º y 2º vs 3º, y final.</p></div></div>`;
     h += `<div class="pills" role="tablist">${B.COPAS.map(c => `<button data-copa="${c.id}" class="${c.id === copa ? 'on' : ''}" style="--c:${c.color}"><span>${c.name.replace('Copa ', '')}</span></button>`).join('')}</div>`;
     const c = B.COPAS.find(x => x.id === copa);
     h += `<div class="copa-h" style="--c:${c.color}"><i></i><b>${c.name}</b><small>${c.from}º a ${c.from + 3}º de la tabla</small></div>`;
@@ -218,7 +220,7 @@
     const t = e.target.closest('button[data-tab]');
     if (t) { tab = t.dataset.tab; history.replaceState(null, '', '#' + tab); render(); return; }
     const c = e.target.closest('button[data-copa]');
-    if (c) { copa = c.dataset.copa; render(); return; }
+    if (c) { copa = c.dataset.copa; copaElegida = true; render(); return; }
     const fb = e.target.closest('[data-fav]');
     if (fb) { const id = +fb.dataset.fav; favs.has(id) ? favs.delete(id) : favs.add(id); saveFavs(); if (favs.has(id)) { buscando = false; q = ''; } render(); return; }
     if (e.target.closest('[data-buscar]')) { buscando = true; render(); const i = $('#buscar'); if (i) i.focus(); return; }
