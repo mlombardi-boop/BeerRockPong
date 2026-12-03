@@ -362,3 +362,5 @@ section.fav{background:var(--card);border:1px solid var(--line);border-left:5px 
 
 .cstate{display:block}
 .cstate b{display:block;margin-bottom:1px}
+
+.nb.ms0{font-family:var(--f-label);font-weight:700;font-size:13px;letter-spacing:.04em;padding:8px 6px}

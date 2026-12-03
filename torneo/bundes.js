@@ -159,8 +159,9 @@
   const PTS_WIN = 3;
   const score = rem => ({ w: rem + (rem === 6 ? 1 : 0), l: -rem });
   const played = m => m && m.sa != null && m.sb != null;
-  const winner = m => (played(m) ? (m.sa > m.sb ? m.a : m.b) : null);
-  const loser = m => (played(m) ? (m.sa > m.sb ? m.b : m.a) : null);
+  // empate de vasos a los 15 minutos: se define por muerte súbita y queda guardado quién ganó (msw), con diferencia 0
+  const winner = m => (played(m) ? (m.sa > m.sb ? m.a : m.sa < m.sb ? m.b : m.msw ?? null) : null);
+  const loser = m => (played(m) ? (winner(m) === m.a ? m.b : winner(m) === m.b ? m.a : null) : null);
   const rem = m => Math.max(m.sa, m.sb);
   /* estado: final (con resultado), juego (arrancado en la mesa) o prox */
   const status = m => (played(m) ? 'final' : m && m.live ? 'juego' : m && m.next ? 'sig' : 'prox');
@@ -216,7 +217,7 @@
   function standings(state) {
     const rows = new Map(state.teams.map(t => [t.id, { team: t, pj: 0, pg: 0, pp: 0, vasos: 0, favor: 0, bonus: 0, dif: 0, pts: 0, ms: false }]));
     const h2h = new Map();
-    state.fixture.filter(played).forEach(m => {
+    state.fixture.filter(m => played(m) && winner(m) != null).forEach(m => {
       const w = rows.get(winner(m)), l = rows.get(loser(m)), s = score(rem(m));
       w.pj++; w.pg++; w.vasos += rem(m); w.favor += rem(m); w.bonus += rem(m) === 6 ? 1 : 0; w.dif += s.w; w.pts += PTS_WIN;
       l.pj++; l.pp++; l.vasos -= rem(m); l.dif += s.l;

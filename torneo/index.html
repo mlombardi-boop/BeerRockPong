@@ -122,7 +122,7 @@
     const side = (id, sc) => `<div class="side${!done ? '' : id === w ? ' win' : ' lose'}"><span>${isFav(id) ? '<i class="fs">★</i>' : ''}${name(id)}</span>${done ? `<span class="sc num">${sc}</span>` : ''}</div>`;
     const est = !done && m.est && B.horaEst(m) !== B.hora(m) ? ` <i class="est">est. ${B.horaEst(m)}</i>` : '';
     const fv = isFav(m.a) || isFav(m.b) ? ' is-fav' : '';
-    return `<div class="m ${st}${fv}"><div class="top"><small>${label}${m.wo ? ' · W.O.' : ''}${est}</small>${badge(st)}</div>${side(m.a, m.sa)}${side(m.b, m.sb)}</div>`;
+    return `<div class="m ${st}${fv}"><div class="top"><small>${label}${m.msw != null && m.sa === m.sb && done ? ' · Muerte súbita' : ''}${est}</small>${badge(st)}</div>${side(m.a, m.sa)}${side(m.b, m.sb)}</div>`;
   }
 
   /* ---- muerte súbita: partido de desempate ---- */
@@ -196,7 +196,7 @@
     gris: ['Muerte súbita provisoria', `<p>Estos equipos van <b>empatados en todo</b>: mismos puntos, mismo +/−, mismos vasos a favor y mismo bonus, y todavía no jugaron entre ellos.</p>
       <p>Por ahora es solo un aviso. Si al terminar los 3 partidos siguen igual y el empate define algo (entrar a una copa o el cruce de semis), se pone en rojo y se juega un desempate.</p>`],
     roja: ['Muerte súbita confirmada', `<p>Terminaron los 3 partidos y estos equipos quedaron <b>empatados en todo</b>, en un lugar que define la entrada a una copa o el cruce de semis.</p>
-      <p><b>Cómo se juega:</b> un vaso, una persona. Cada equipo elige a un jugador, tiran contra un solo vaso y el que lo emboca gana. El ganador queda arriba en la tabla.</p>
+      <p><b>Cómo se juega:</b> un jugador por equipo, un vaso por lado. Tiran uno y uno: si uno emboca y el otro no, gana. Si embocan o fallan los dos, se repite. El ganador queda arriba en la tabla.</p>
       <p>Si empatan 3 o más, el ganador se queda con el lugar de arriba y el resto vuelve a jugar.</p>`],
   };
   function info(k) { const [t, b] = INFO[k] || INFO.gris; $('#infoT').textContent = t; $('#infoB').innerHTML = b; $('#info').hidden = false; }
