@@ -87,7 +87,7 @@
     if (!done) return '';
     const ms = rk.muerte.some(g => g.confirmed && !g.done);
     if (done === total && !ms) return '<div class="cstate ok"><b>Copas confirmadas</b><span>Terminó la fase general: así quedan Oro, Plata y Bronce.</span></div>';
-    if (done === total) return '<div class="cstate"><b>Falta la muerte súbita</b><span>Las copas se confirman cuando se juega el desempate.</span></div>';
+    if (done === total) return ''; // muerte súbita pendiente: ya la marcan los badges rojos de la tabla
     return `<div class="cstate"><b>Copas provisorias</b><span>Van ${done} de ${total} partidos. Se confirman al terminar la fase general.</span></div>`;
   }
 
