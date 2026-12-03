@@ -151,7 +151,6 @@
           const t = state.teams.find(x => x.id === id);
           return `<div class="msrow"><span class="nm">${name(id)}</span>
             <label class="msf"><span>Jugador</span><select class="field" data-ms-p="${id}"><option value="">Elegir</option>${t.players.map(p => `<option>${B.esc(p)}</option>`).join('')}</select></label>
-            <label class="msf sc"><span>Score</span><input class="field" type="number" inputmode="numeric" min="0" data-ms-s="${id}"></label>
             <label class="msw"><input type="radio" name="w-${g.key}" value="${id}"> Ganó</label></div>`;
         }).join('')}
         <div class="act"><button class="btn sm red" data-ms-save="${g.key}">Guardar desempate</button><span class="err" data-ms-err="${g.key}"></span></div></div>`;
@@ -243,12 +242,12 @@
     if (b.dataset.msSave) {
       const k = b.dataset.msSave, f = document.querySelector(`[data-msform="${k}"]`);
       const ids = [...f.querySelectorAll('[data-ms-p]')].map(x => +x.dataset.msP);
-      const players = {}, score = {};
-      ids.forEach(id => { players[id] = f.querySelector(`[data-ms-p="${id}"]`).value; score[id] = f.querySelector(`[data-ms-s="${id}"]`).value; });
+      const players = {};
+      ids.forEach(id => { players[id] = f.querySelector(`[data-ms-p="${id}"]`).value; });
       const w = f.querySelector(`input[name="w-${k}"]:checked`);
       const err = ids.some(id => !players[id]) ? 'Elegí el jugador de cada equipo.' : !w ? 'Marcá quién ganó.' : null;
       if (err) { f.querySelector(`[data-ms-err="${k}"]`).textContent = err; return; }
-      state.muerte = state.muerte || {}; (state.muerte[k] = state.muerte[k] || []).push({ players, score, winner: +w.value });
+      state.muerte = state.muerte || {}; (state.muerte[k] = state.muerte[k] || []).push({ players, winner: +w.value });
       // si las copas ya estaban armadas y no se jugó nada, se rearman con el desempate
       if (state.copas && !B.copaMatches(state).some(B.played)) state.copas = B.buildCopas(state);
       save('Desempate guardado'); render(); return;
