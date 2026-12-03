@@ -100,7 +100,7 @@
       const pos = i + 1, z = B.zoneOf(pos);
       h += `<tr class="${B.CUTS.includes(pos) ? 'cut' : ''}${isFav(r.team.id) ? ' is-fav' : ''}" style="--z:${z ? z.color : 'transparent'}">
         <td class="pos">${pos}</td>
-        <td class="team">${star(r.team.id)}${r.ms ? `<button class="ms ${r.ms}" data-info="${r.ms}">Muerte súbita</button>` : ''}${B.esc(B.teamShort(state, r.team.id))}</td>
+        <td class="team">${star(r.team.id)}${B.esc(B.teamName(state, r.team.id))}${r.ms ? `<br><button class="ms ${r.ms}" data-info="${r.ms}">Muerte súbita</button>` : ''}</td>
         <td class="st">${r.pj}</td><td class="st">${r.pg}</td><td class="st">${r.pp}</td><td class="st">${r.vasos > 0 ? '+' : ''}${r.vasos}</td><td class="st">${r.bonus}</td>
         <td class="dif${r.dif < 0 ? ' neg' : ''}">${r.dif > 0 ? '+' : ''}${r.dif}</td>
         <td class="pts${r.pts < 0 ? ' neg' : ''}">${r.pts}</td></tr>`;
