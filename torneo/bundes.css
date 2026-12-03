@@ -386,3 +386,5 @@ section.fav{background:var(--card);border:1px solid var(--line);border-left:5px 
 
 .panel.activo{border:2px solid var(--line)}
 .panel.activo.on{border-color:var(--red);background:#FFF1F2}
+
+.lanes.one{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:1fr;overflow:visible}

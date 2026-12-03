@@ -163,7 +163,7 @@
       ms.sort(([x], [y]) => (B.turnoDe(x) || 0) - (B.turnoDe(y) || 0));
       const body = r === 'copas' && !state.copas ? '<div class="tbd" style="background:var(--card)">Las copas se arman cuando termina la fase general.</div>'
         : ms.map(([m, label]) => m.a == null || m.b == null ? `<div class="m prox"><div class="top"><small>${label}</small>${badge('prox')}</div><div class="side"><span>A definir</span></div><div class="side"><span>A definir</span></div></div>` : card(m, label)).join('');
-      h += `<section class="mesa"><header><b>Mesa <span>${mesa}</span></b><small>${atrasoChip(mesa)}${r === 'copas' ? (B.COPAS.find(c => c.mesa === mesa) || {}).name || '' : left ? `${left} por jugar` : 'Terminada'}</small></header>${body}</section>`;
+      h += `<section class="mesa"><header><b>Mesa <span>${mesa}</span></b><small>${r === 'copas' ? (B.COPAS.find(c => c.mesa === mesa) || {}).name || '' : left ? `${left} por jugar` : 'Terminada'}</small></header>${body}</section>`;
     }
     return h + '</div>';
   }
@@ -207,7 +207,6 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#info').hidden = true; });
 
   /* reloj y cómo viene cada mesa */
-  const atrasoChip = mesa => { const x = ag.mesas[mesa]; if (!x || !x.real || x.terminada) return ''; return x.atraso >= 5 ? `<em class="late">+${x.atraso} min</em> ` : '<em class="ontime">En horario</em> '; };
 
 
   function render() {

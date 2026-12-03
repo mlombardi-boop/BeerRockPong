@@ -422,10 +422,9 @@
     const vs = m => (m ? `${sn(m.a)} <i>vs</i> ${sn(m.b)}` : '—');
     const rows = [1, 2, 3].map(n => {
       const x = ag.mesas[n];
-      const late = ag.started && x.real && x.atraso >= 5 ? `<em class="late">+${x.atraso} min</em>` : ag.started && x.real && !x.terminada ? '<em class="ontime">En horario</em>' : '';
       if (x.terminada) return `<div class="ah-r"><b>M${n}</b><span class="ah-m"><span class="ah-l">Mesa terminada</span></span></div>`;
       const first = ag.started ? 'Ahora' : `Arranca ${hora(x.actual || {})}`;
-      return `<div class="ah-r"><b>M${n}</b><span class="ah-m"><span class="ah-l">${first}</span> ${vs(x.actual)}${x.siguiente ? `<br><span class="ah-l">Sigue ${horaEst(x.siguiente)}</span> ${vs(x.siguiente)}` : ''}</span>${late}</div>`;
+      return `<div class="ah-r"><b>M${n}</b><span class="ah-m"><span class="ah-l">${first}</span> ${vs(x.actual)}${x.siguiente ? `<br><span class="ah-l">Sigue ${horaEst(x.siguiente)}</span> ${vs(x.siguiente)}` : ''}</span></div>`;
     }).join('');
     const head = ag.started ? `<span class="hh num">${fmt(ag.now)}</span>` : '<span class="hh">Vie 11/12 · 19:00</span>';
     return `<div class="ahora"><div class="ah-h">${head}<span class="ah-t">${ag.started ? 'En vivo' : 'Arranca el torneo'}</span></div>${rows}</div>`;

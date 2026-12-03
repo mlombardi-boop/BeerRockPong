@@ -66,7 +66,7 @@
   const ST = { final: 'Finalizado', juego: 'En juego', sig: 'Siguiente', prox: 'Próximamente' };
   let ag = null;
   const badge = st => `<span class="st-b ${st}"><span>${ST[st]}</span></span>`;
-  const seq = m => m.turno || +m.id.split('-')[1];
+  const seq = m => B.turnoDe(m) || 0;
   let copa = 'oro';
   let woOpen = null;
 
@@ -129,7 +129,6 @@
     const gs = B.standings(state).muerte;
     const pend = gs.filter(g => !g.confirmed && !g.done);
     let h = '';
-    if (pend.length) h += `<p class="sub" style="margin:0 0 12px"><span class="ms gris">Muerte súbita</span> provisoria en ${pend.map(g => `${g.from}º a ${g.to}º`).join(', ')}. Se confirma cuando terminan los 3 partidos.</p>`;
     const conf = gs.filter(g => g.confirmed);
     if (!conf.length) return h;
     h += '<section class="ms-sec"><h3><span class="ms roja">Muerte súbita</span> Un vaso, una persona</h3><div class="ms-grid">';
@@ -153,15 +152,22 @@
   }
 
   /* ---- 2. Resultados de la fase general: un carril por mesa ---- */
+  // filtro por mesa: cada celular recuerda la suya (0 = todas)
+  let mesaF = 0; try { mesaF = +localStorage.getItem('labundes-admin-mesa') || 0; } catch (e) {}
+  const copaLabel = m => { const c = B.COPAS.find(x => m.id.startsWith(x.id)); return `${c.name} · ${/-f$/.test(m.id) ? 'Final' : 'Semi'} · ${B.hora(m)}`; };
   function vGeneral() {
     const done = state.fixture.filter(B.played).length;
+    const pills = `<div class="pills">${[0, 1, 2, 3].map(n => `<button data-mesaf="${n}" class="${mesaF === n ? 'on' : ''}"><span>${n ? 'Mesa ' + n : 'Todas'}</span></button>`).join('')}</div>`;
     let h = `<div class="title"><div><h2>Fase <em>general</em></h2><p class="sub">Dos toques: quién ganó y cuántos vasos. Lo guardado baja plegado.</p></div><span class="counter num">${done}/${state.fixture.length} <small>cargados</small></span></div>
-      ${B.ahoraHTML(state, ag)}${msForms()}<p class="hint">Deslizá para ver las otras mesas →</p><div class="lanes">`;
+      ${pills}${mesaF ? '' : B.ahoraHTML(state, ag)}${msForms()}${mesaF ? '' : '<p class="hint">Deslizá para ver las otras mesas →</p>'}<div class="lanes${mesaF ? ' one' : ''}">`;
     for (let mesa = 1; mesa <= B.MESAS; mesa++) {
-      const ms = ordered(state.fixture.filter(m => m.mesa === mesa));
+      if (mesaF && mesa !== mesaF) continue;
+      // con una mesa elegida también entran sus partidos de copa
+      const copaMs = mesaF && state.copas ? B.COPAS.flatMap(c => ['sf1', 'sf2', 'f'].map(k => state.copas[c.id][k]).filter(m => B.mesaDe(m, c) === mesa && m.a != null && m.b != null)) : [];
+      const ms = ordered(state.fixture.filter(m => m.mesa === mesa).concat(copaMs));
       const firstDone = ms.findIndex(B.played);
-      h += `<section class="mesa"><header><b>Mesa <span>${mesa}</span></b><small>${atrasoChip(mesa)}${ms.length - ms.filter(B.played).length} por jugar</small></header>
-        ${ms.map((m, i) => { const l = `Partido ${m.round} · ${B.hora(m)}`; return (i === firstDone ? '<div class="done-sep">Finalizados · tocá para corregir</div>' : '') + (B.played(m) ? foldLine(m, l) : resForm(m, l)); }).join('')}</section>`;
+      h += `<section class="mesa"><header><b>Mesa <span>${mesa}</span></b><small>${ms.length - ms.filter(B.played).length} por jugar</small></header>
+        ${ms.map((m, i) => { const l = `Partido ${m.round} · ${B.hora(m)}`; const lab = m.round ? l : copaLabel(m); return (i === firstDone ? '<div class="done-sep">Finalizados · tocá para corregir</div>' : '') + (B.played(m) ? foldLine(m, lab) : resForm(m, lab)); }).join('')}</section>`;
     }
     return h + '</div>';
   }
@@ -209,7 +215,6 @@
       <div class="toolbar" style="margin-top:14px"><a class="btn ghost" href="/torneo/" target="_blank" rel="noopener" style="text-decoration:none">Ver página pública</a><a class="btn ghost" href="/torneo/qr/" target="_blank" rel="noopener" style="text-decoration:none">QR para imprimir</a><button class="btn ghost" data-act="salir">Salir</button></div>`;
   }
 
-  const atrasoChip = mesa => { const x = ag.mesas[mesa]; if (!x || !x.real || x.terminada) return ''; return x.atraso >= 5 ? `<em class="late">+${x.atraso} min</em> ` : '<em class="ontime">En horario</em> '; };
   function reloj() {
     const chips = [1, 2, 3].map(n => { const x = ag.mesas[n];
       const st = x.terminada ? 'Terminada' : !x.real ? (x.actual ? `${x.actual.live ? 'Ahora' : 'Arranca'} ${B.hora(x.actual)}` : '—') : x.atraso >= 5 ? `+${x.atraso} min` : 'En horario';
@@ -238,6 +243,7 @@
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.tab) { tab = b.dataset.tab; render(); return; }
     if (b.dataset.copa) { copa = b.dataset.copa; render(); return; }
+    if (b.dataset.mesaf != null) { mesaF = +b.dataset.mesaf; try { localStorage.setItem('labundes-admin-mesa', mesaF); } catch (err) {} render(); return; }
     if (b.dataset.msSave) {
       const k = b.dataset.msSave, f = document.querySelector(`[data-msform="${k}"]`);
       const ids = [...f.querySelectorAll('[data-ms-p]')].map(x => +x.dataset.msP);
