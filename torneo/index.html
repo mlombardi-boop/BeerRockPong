@@ -150,7 +150,7 @@
     const r = ronda == null ? cur : ronda;
     let h = `<div class="title"><div><h2>Par<em>tidos</em></h2><p class="sub">Cada mesa con sus partidos en orden.</p></div></div>
       <div class="pills">${[1, 2, 3].map(n => `<button data-ronda="${n}" class="${r === n ? 'on' : ''}"><span>Partido ${n}</span></button>`).join('')}<button data-ronda="copas" class="${r === 'copas' ? 'on' : ''}"><span>Copas</span></button></div>
-      ${favs.size ? misEquipos() : ''}${B.ahoraHTML(state, ag)}${msCards(B.standings(state))}<p class="hint">Deslizá para ver las otras mesas →</p><div class="lanes">`;
+      ${favs.size ? misEquipos() : ''}${msCards(B.standings(state))}<p class="hint">Deslizá para ver las otras mesas →</p><div class="lanes">`;
     for (let mesa = 1; mesa <= B.MESAS; mesa++) {
       let ms = [];
       if (r !== 'copas') ms = state.fixture.filter(m => m.mesa === mesa && (!r || m.round === r)).sort(ord).map(m => [m, `Partido ${m.round} · ${B.hora(m)}`]);
