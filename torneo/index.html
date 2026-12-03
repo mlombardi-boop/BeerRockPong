@@ -144,24 +144,23 @@
 
   /* ---- partidos: un carril por mesa, en orden ---- */
   function vPartidos() {
-    // solapa por defecto: el partido que se está jugando; con la fase general terminada y las copas armadas, Copas
-    const pend = state.fixture.filter(m => B.status(m) !== 'final').sort(ord)[0];
-    const cur = pend ? pend.round : state.copas ? 'copas' : B.ROUNDS;
-    const r = ronda == null ? cur : ronda;
+    // solapa por defecto: Todos; las otras filtran por partido o copas
+    const r = ronda == null ? 'todos' : ronda;
     let h = `<div class="title"><div><h2>Par<em>tidos</em></h2><p class="sub">Cada mesa con sus partidos en orden.</p></div></div>
-      <div class="pills">${[1, 2, 3].map(n => `<button data-ronda="${n}" class="${r === n ? 'on' : ''}"><span>Partido ${n}</span></button>`).join('')}<button data-ronda="copas" class="${r === 'copas' ? 'on' : ''}"><span>Copas</span></button></div>
+      <div class="pills"><button data-ronda="todos" class="${r === 'todos' ? 'on' : ''}"><span>Todos</span></button>${[1, 2, 3].map(n => `<button data-ronda="${n}" class="${r === n ? 'on' : ''}"><span>Partido ${n}</span></button>`).join('')}<button data-ronda="copas" class="${r === 'copas' ? 'on' : ''}"><span>Copas</span></button></div>
       ${favs.size ? misEquipos() : ''}${msCards(B.standings(state))}<p class="hint">Deslizá para ver las otras mesas →</p><div class="lanes">`;
     for (let mesa = 1; mesa <= B.MESAS; mesa++) {
       let ms = [];
-      if (r !== 'copas') ms = state.fixture.filter(m => m.mesa === mesa && (!r || m.round === r)).sort(ord).map(m => [m, `Partido ${m.round} · ${B.hora(m)}`]);
+      if (r !== 'copas') ms = state.fixture.filter(m => m.mesa === mesa && (r === 'todos' || m.round === r)).sort(ord).map(m => [m, `Partido ${m.round} · ${B.hora(m)}`]);
       // cada copa arranca en su mesa (Oro 1, Plata 2, Bronce 3) pero el admin la puede mover
-      if (r === 'copas' && state.copas) B.COPAS.forEach(c => {
+      if ((r === 'copas' || r === 'todos') && state.copas) B.COPAS.forEach(c => {
         const k = state.copas[c.id];
         [[k.sf1, '1º vs 4º'], [k.sf2, '2º vs 3º'], [k.f, 'Final']].forEach(([m, l]) => {
           if (B.mesaDe(m, c) === mesa) ms.push([m, `${c.name.replace('Copa ', '')} · ${l} · ${B.hora(m)}`]);
         });
       });
       const left = ms.filter(([m]) => B.status(m) !== 'final').length;
+      ms.sort(([x], [y]) => (B.turnoDe(x) || 0) - (B.turnoDe(y) || 0));
       const body = r === 'copas' && !state.copas ? '<div class="tbd" style="background:var(--card)">Las copas se arman cuando termina la fase general.</div>'
         : ms.map(([m, label]) => m.a == null || m.b == null ? `<div class="m prox"><div class="top"><small>${label}</small>${badge('prox')}</div><div class="side"><span>A definir</span></div><div class="side"><span>A definir</span></div></div>` : card(m, label)).join('');
       h += `<section class="mesa"><header><b>Mesa <span>${mesa}</span></b><small>${atrasoChip(mesa)}${r === 'copas' ? (B.COPAS.find(c => c.mesa === mesa) || {}).name || '' : left ? `${left} por jugar` : 'Terminada'}</small></header>${body}</section>`;
@@ -227,7 +226,7 @@
     if (inf) { info(inf.dataset.info); return; }
     if (e.target.closest('[data-close]') || e.target.id === 'info') { $('#info').hidden = true; return; }
     const rd = e.target.closest('button[data-ronda]');
-    if (rd) { ronda = rd.dataset.ronda === 'copas' ? 'copas' : +rd.dataset.ronda; render(); }
+    if (rd) { ronda = ['copas', 'todos'].includes(rd.dataset.ronda) ? rd.dataset.ronda : +rd.dataset.ronda; render(); }
   });
   B.Store.subscribe(s => { state = s; if (document.activeElement.id !== 'buscar') render(); });
   setInterval(() => { if (state && !document.querySelector('#info:not([hidden])') && document.activeElement.id !== 'buscar') render(); }, 30000); // reloj y estimaciones
