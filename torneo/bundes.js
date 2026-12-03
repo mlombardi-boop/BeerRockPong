@@ -1,28 +1,28 @@
 /* La Bundes · lógica del torneo y almacenamiento.
-   Hoy los datos viven en el navegador (localStorage) como simulación.
-   Cuando se conecte Supabase, solo cambia el bloque STORE: el resto queda igual. */
+   Los datos viven en Supabase (tabla public.torneo, lectura pública).
+   Solo se escribe con la función guardar_estado, que valida la clave en el servidor. */
 (function () {
   'use strict';
 
   /* ---------- equipos (planilla "Bundesbirra · Inscriptos 1ª edición") ----------
-     g: género interno, solo para el sorteo. No se muestra en ningún lado. */
+     El género de cada equipo (solo para el sorteo) vive en la base, en un esquema privado. */
   const TEAMS_SEED = [
-    { players: ['Joaquín Vallve', 'Chona Guevara', 'Guty Bacigaluppi'], g: 'v' },
-    { players: ['Juan Ahuad', 'Santiago Molina', 'Juampi Alva'], g: 'v' },
-    { players: ['Marcos de Iriondo', 'Kikín Balparda', 'Santiago Bustos Fernandez'], g: 'v' },
-    { players: ['Sofía Derudder', 'Juana Subirá', 'Violeta Sarkany'], g: 'm' },
-    { players: ['Francisco Vacas', 'Luigi Miranda', 'Balta Allende'], g: 'v' },
-    { players: ['Valentina Elías Ongania', 'Valeria Citro', 'Lourdes De Roia'], g: 'm' },
-    { players: ['Francisco Arning', 'Joaquín Raffinetti', 'Martín Viggiano'], g: 'v' },
-    { players: ['Felipe Gahan', 'Juan Mazzuca', 'Francisco Pichon'], g: 'v' },
-    { players: ['Fresa Garoby', 'Ignacio Morandini', 'Nacho Acosta'], g: 'v' },
-    { players: ['Fela Menendez', 'Nano Alliati', 'Teo Barclay'], g: 'v' },
-    { players: ['Martina Zanetti', 'Mora Iwan', 'Fátima Castaño'], g: 'm' },
-    { players: ['Francisca Estrella', 'Julieta Marina', 'Lucía Bertone'], g: 'm' },
-    { players: ['Madeleine Fanton', 'Ariana Balbo', 'Paz Bavio'], g: 'm' },
-    { players: ['Bauti Peña', 'Matías Peña', 'Fede Gavaldá'], g: 'v' },
-    { players: ['Josefina Girini', 'Clara Taiana', 'Maia Tezanos Pinto'], g: 'm' },
-    { players: ['Paula Oberst', 'Lucrecia Ureta', 'Delfina Cicerchia'], g: 'm' },
+    { players: ['Joaquín Vallve', 'Chona Guevara', 'Guty Bacigaluppi'] },
+    { players: ['Juan Ahuad', 'Santiago Molina', 'Juampi Alva'] },
+    { players: ['Marcos de Iriondo', 'Kikín Balparda', 'Santiago Bustos Fernandez'] },
+    { players: ['Sofía Derudder', 'Juana Subirá', 'Violeta Sarkany'] },
+    { players: ['Francisco Vacas', 'Luigi Miranda', 'Balta Allende'] },
+    { players: ['Valentina Elías Ongania', 'Valeria Citro', 'Lourdes De Roia'] },
+    { players: ['Francisco Arning', 'Joaquín Raffinetti', 'Martín Viggiano'] },
+    { players: ['Felipe Gahan', 'Juan Mazzuca', 'Francisco Pichon'] },
+    { players: ['Fresa Garoby', 'Ignacio Morandini', 'Nacho Acosta'] },
+    { players: ['Fela Menendez', 'Nano Alliati', 'Teo Barclay'] },
+    { players: ['Martina Zanetti', 'Mora Iwan', 'Fátima Castaño'] },
+    { players: ['Francisca Estrella', 'Julieta Marina', 'Lucía Bertone'] },
+    { players: ['Madeleine Fanton', 'Ariana Balbo', 'Paz Bavio'] },
+    { players: ['Bauti Peña', 'Matías Peña', 'Fede Gavaldá'] },
+    { players: ['Josefina Girini', 'Clara Taiana', 'Maia Tezanos Pinto'] },
+    { players: ['Paula Oberst', 'Lucrecia Ureta', 'Delfina Cicerchia'] },
   ];
 
   const MESAS = 3;
@@ -326,35 +326,82 @@
   }
 
   /* ---------- STORE: simulación en el navegador (después: Supabase) ---------- */
-  const LS_KEY = 'labundes-torneo-v8';
-  function initialState() {
-    const teams = TEAMS_SEED.map((t, i) => ({ id: i + 1, players: t.players.slice(), g: t.g, ok: false }));
-    const state = { teams, fixture: [], copas: null, updated: Date.now() };
-    state.fixture = drawFixture(teams, 20261211);
-    // arranque limpio: fixture sorteado, sin resultados ni copas
+  /* ---------- STORE: Supabase ---------- */
+  const SB_URL = 'https://fvoycopsewvurlyzniwg.supabase.co';
+  const SB_KEY = 'sb_publishable_cyMMYAmDNKS0sLFAXQu6DQ_2Ku678ia'; // clave pública: solo permite leer
+  const CACHE_KEY = 'labundes-cache-v1', CLAVE_KEY = 'labundes-clave';
+  const POLL_MS = 4000;
+  // estado inicial: fixture sorteado con el género que trae la base (generos), sin resultados ni copas
+  function initialState(generos) {
+    const teams = TEAMS_SEED.map((t, i) => ({ id: i + 1, players: t.players.slice(), g: generos[i + 1], ok: false }));
+    const state = { teams, fixture: [], copas: null, muerte: {}, updated: Date.now() };
+    state.fixture = drawFixture(teams);
+    teams.forEach(t => delete t.g);
     return state;
   }
-  const listeners = new Set();
+  const H = { apikey: SB_KEY, 'Content-Type': 'application/json' };
+  async function rpc(fn, args) {
+    const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: H, body: JSON.stringify(args) });
+    const body = await r.json().catch(() => null);
+    if (!r.ok) { const e = new Error((body && body.message) || `HTTP ${r.status}`); e.server = true; throw e; }
+    return body;
+  }
+  const listeners = new Set(), statusFns = new Set();
+  let cur = null, base = null, pending = null, sending = false, net = 'ok';
+  const setNet = v => { if (v !== net) { net = v; statusFns.forEach(f => f(v)); } };
+  const emit = () => listeners.forEach(fn => fn(cur));
+  const cache = () => { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ state: cur, base })); } catch (e) {} };
+  const getClave = () => { try { return sessionStorage.getItem(CLAVE_KEY); } catch (e) { return null; } };
+  async function pull() {
+    if (sending || pending) return;
+    try {
+      const r = await fetch(`${SB_URL}/rest/v1/torneo?id=eq.1&select=state,updated_at`, { headers: H, cache: 'no-store' });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const [row] = await r.json();
+      setNet('ok');
+      if (row && row.updated_at !== base && !sending && !pending) { base = row.updated_at; cur = row.state; cache(); emit(); }
+    } catch (e) { setNet('offline'); }
+  }
+  async function flush() {
+    if (sending || !pending) return;
+    sending = true; setNet('saving');
+    const s = pending; pending = null;
+    try {
+      base = await rpc('guardar_estado', { p_clave: getClave(), p_state: s, p_base: base });
+      sending = false; cache(); setNet('ok');
+    } catch (e) {
+      sending = false;
+      if (e.server && e.message === 'conflicto') { pending = null; base = null; setNet('conflicto'); await pull(); return; }
+      if (e.server && e.message === 'clave') { setNet('clave'); return; }
+      pending = pending || s; setNet('offline'); setTimeout(flush, 3000);
+    }
+    if (pending) flush();
+  }
   const Store = {
+    // lo último que vio este dispositivo (para mostrar algo al instante); null si nunca cargó
     load() {
-      try {
-        const raw = localStorage.getItem(LS_KEY);
-        if (raw) return JSON.parse(raw);
-      } catch (e) { /* sin acceso a almacenamiento: se usa el estado inicial */ }
-      const s = initialState();
-      this.save(s, true);
-      return s;
+      try { const c = JSON.parse(localStorage.getItem(CACHE_KEY)); if (c && c.state) { cur = c.state; base = c.base; } } catch (e) {}
+      return cur;
     },
-    save(state, silent) {
+    save(state) {
       state.updated = Date.now();
-      try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) { /* modo sin almacenamiento */ }
-      if (!silent) listeners.forEach(fn => fn(state));
+      cur = state; pending = JSON.parse(JSON.stringify(state)); cache(); flush();
     },
-    reset() { try { localStorage.removeItem(LS_KEY); } catch (e) {} return this.load(); },
     subscribe(fn) {
       listeners.add(fn);
-      window.addEventListener('storage', e => { if (e.key === LS_KEY && e.newValue) fn(JSON.parse(e.newValue)); });
+      if (!Store._polling) { Store._polling = true; pull(); setInterval(pull, POLL_MS); document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); }); }
     },
+    onStatus(fn) { statusFns.add(fn); fn(net); },
+    async login(clave) {
+      const ok = await rpc('validar_clave', { p_clave: clave });
+      if (ok) try { sessionStorage.setItem(CLAVE_KEY, clave); } catch (e) {}
+      return !!ok;
+    },
+    logout() { try { sessionStorage.removeItem(CLAVE_KEY); } catch (e) {} },
+    hasClave: () => !!getClave(),
+    // género de cada equipo, solo para sortear: {id: 'm' | 'v'}
+    generos: () => rpc('generos', { p_clave: getClave() }),
+    pendiente: () => sending || !!pending,
   };
 
   /* ---------- presentación compartida ---------- */

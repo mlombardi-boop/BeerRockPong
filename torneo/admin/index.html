@@ -34,7 +34,7 @@
     <button data-tab="ajustes" role="tab">Ajustes</button>
   </div></nav>
   <main class="wrap">
-    <div class="sim"><span class="tag red"><span>Simulación</span></span><span>Los cambios se guardan en este navegador. La página pública los ve en vivo si está abierta en el mismo navegador.</span></div>
+    <div class="sim" id="net"><span class="tag"><span>…</span></span><span>Conectando…</span></div>
     <div id="view"></div>
   </main>
 </div>
@@ -45,21 +45,15 @@
 (() => {
   const B = window.Bundes;
   const $ = s => document.querySelector(s);
-  // Clave compartida (simulación). Con Supabase se valida en la base y deja de estar en la página.
-  const CLAVE_SHA256 = 'a665a45920422f9d417e4867efdc4fb8a04a1f3fff1fa07e998e86f7f7a27ae3';
-  const SESSION_KEY = 'labundes-admin';
-
-  async function sha256(t) {
-    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
-    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
-  }
-  function isIn() { try { return sessionStorage.getItem(SESSION_KEY) === '1'; } catch (e) { return false; } }
+  // la clave se valida en Supabase (función validar_clave); no está en la página
+  const isIn = () => B.Store.hasClave();
   function showApp() { $('#login').hidden = true; $('#app').hidden = false; render(); }
   $('#loginForm').addEventListener('submit', async e => {
     e.preventDefault();
-    const ok = (await sha256($('#pass').value.trim())) === CLAVE_SHA256;
+    $('#loginErr').textContent = '';
+    let ok = false;
+    try { ok = await B.Store.login($('#pass').value.trim()); } catch (err) { $('#loginErr').textContent = 'Sin conexión. Probá de nuevo.'; return; }
     if (!ok) { $('#loginErr').textContent = 'Clave incorrecta.'; return; }
-    try { sessionStorage.setItem(SESSION_KEY, '1'); } catch (err) {}
     showApp();
   });
 
@@ -220,6 +214,7 @@
   }
 
   function render() {
+    if (!state) { $('#view').innerHTML = '<p class="sub" style="padding:40px 0;text-align:center">Cargando el torneo…</p>'; return; }
     ag = B.agenda(state);
     document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     $('#view').innerHTML = { equipos: vEquipos, general: vGeneral, copas: vCopas, ajustes: vAjustes }[tab]();
@@ -291,11 +286,17 @@
     const act = b.dataset.act; if (!act) return;
     if (needsConfirm(b)) return;
     if (act === 'armar') { state.copas = B.buildCopas(state); save('Copas armadas con la tabla actual'); }
-    if (act === 'sortear') { state.fixture = B.drawFixture(state.teams); state.copas = null; state.muerte = {}; save('Fixture sorteado'); }
+    if (act === 'sortear') {
+      B.Store.generos().then(g => {
+        const teams = state.teams.map(t => ({ ...t, g: g[t.id] }));
+        state.fixture = B.drawFixture(teams); state.copas = null; state.muerte = {}; save('Fixture sorteado'); render();
+      }).catch(() => toast('No se pudo sortear: sin conexión'));
+      return;
+    }
     if (act === 'simGeneral') { B.simulateGeneral(state); save('Fase general simulada'); }
     if (act === 'simCopas') { B.simulateCopas(state); save('Copas simuladas'); }
     if (act === 'borrar') { state.fixture.forEach(m => { m.sa = null; m.sb = null; m.live = false; delete m.wo; }); state.copas = null; state.muerte = {}; save('Resultados borrados'); }
-    if (act === 'salir') { try { sessionStorage.removeItem(SESSION_KEY); } catch (err) {} location.reload(); return; }
+    if (act === 'salir') { B.Store.logout(); location.reload(); return; }
     render();
   });
   // nombres: se guardan al salir del campo
@@ -306,9 +307,17 @@
     const t = state.teams.find(x => x.id === +f.dataset.team); t.players[+f.dataset.i] = f.value.trim();
     save('Nombre guardado');
   });
-  setInterval(() => { if (!$('#app').hidden && !document.activeElement.matches('input,select')) render(); }, 30000); // reloj
+  setInterval(() => { if (state && !$('#app').hidden && !document.activeElement.matches('input,select')) render(); }, 30000); // reloj
   B.Store.subscribe(s => { state = s; if (!$('#app').hidden && !document.activeElement.matches('input')) render(); });
 
+  const NET = {
+    ok: ['En línea', 'Todo guardado. La página pública lo ve en unos segundos.'],
+    saving: ['Guardando', 'Enviando el cambio…'],
+    offline: ['Sin conexión', 'Lo último no se guardó todavía; se reintenta solo. No cierres la página.'],
+    conflicto: ['Actualizado', 'Otro organizador guardó al mismo tiempo: se recargó lo último. Revisá tu último cambio.'],
+    clave: ['Clave', 'La clave cambió o venció. Salí y volvé a entrar.'],
+  };
+  B.Store.onStatus(v => { const [t, d] = NET[v] || NET.ok; $('#net').className = 'sim net-' + v; $('#net').innerHTML = `<span class="tag${v === 'ok' ? '' : ' red'}"><span>${t}</span></span><span>${d}</span>`; if (v === 'conflicto') toast('Se recargó lo último guardado'); });
   if (isIn()) showApp(); else $('#login').hidden = false;
 })();
 </script>

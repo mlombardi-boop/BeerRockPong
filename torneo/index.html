@@ -209,6 +209,7 @@
 
 
   function render() {
+    if (!state) { $('#view').innerHTML = '<p class="sub" style="padding:40px 0;text-align:center">Cargando el torneo…</p>'; return; }
     ag = B.agenda(state);
     document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     $('#view').innerHTML = { tabla: vTabla, partidos: vPartidos, copas: vCopas }[tab]();
@@ -228,8 +229,7 @@
     if (rd) { ronda = rd.dataset.ronda === 'copas' ? 'copas' : +rd.dataset.ronda; render(); }
   });
   B.Store.subscribe(s => { state = s; if (document.activeElement.id !== 'buscar') render(); });
-  setInterval(() => { const s = B.Store.load(); if (s.updated !== state.updated) { state = s; if (document.activeElement.id !== 'buscar') render(); } }, 5000);
-  setInterval(() => { if (!document.querySelector('#info:not([hidden])') && document.activeElement.id !== 'buscar') render(); }, 30000); // reloj y estimaciones
+  setInterval(() => { if (state && !document.querySelector('#info:not([hidden])') && document.activeElement.id !== 'buscar') render(); }, 30000); // reloj y estimaciones
   render();
 })();
 </script>
