@@ -913,5 +913,28 @@ const sc=document.createElement('script');sc.src='https://open.spotify.com/embed
 })();
 </script>
 
+<style>
+.live-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;background:var(--orange);color:#fff;border-radius:12px;padding:14px 16px;margin:0 0 18px;text-decoration:none;font-weight:700}
+.live-banner .live-dot{background:#fff}
+.live-banner span{display:flex;align-items:center;gap:10px}
+.live-banner b{background:#fff;color:var(--orange);border-radius:8px;padding:6px 12px;white-space:nowrap}
+</style>
+<script>
+(async()=>{
+  try{
+    const r=await fetch('https://fvoycopsewvurlyzniwg.supabase.co/rest/v1/torneo?id=eq.1&select=activo:state->activo',{headers:{apikey:'sb_publishable_cyMMYAmDNKS0sLFAXQu6DQ_2Ku678ia'},cache:'no-store'});
+    const [x]=await r.json();
+    if(!x||x.activo!==true)return;
+    document.querySelectorAll('a[href="#torneo"]').forEach(a=>{a.href='/torneo/';a.removeAttribute('data-nav')});
+    const nav=document.querySelector('nav.main a[href="/torneo/"]');
+    if(nav&&!nav.querySelector('.live-dot'))nav.insertAdjacentHTML('afterbegin','<i class="live-dot" aria-hidden="true"></i>');
+    const ini=document.getElementById('v-inicio');
+    if(ini)ini.insertAdjacentHTML('afterbegin','<a class="live-banner" href="/torneo/"><span><i class="live-dot" aria-hidden="true"></i>Fecha 1 en vivo · tabla, partidos y copas</span><b>Ver torneo</b></a>');
+    if(location.hash==='#torneo')location.replace('/torneo/');
+    addEventListener('hashchange',()=>{if(location.hash==='#torneo')location.href='/torneo/'});
+  }catch(e){}
+})();
+</script>
+
 </body>
 </html>

@@ -193,7 +193,11 @@
 
   /* ---- 4. Ajustes y simulación ---- */
   function vAjustes() {
+    const on = !!state.activo;
     return `<div class="title"><h2>Ajus<em>tes</em></h2></div><div class="panels">
+      <section class="panel activo${on ? ' on' : ''}"><b class="h">Torneo activo · ${on ? 'Prendido' : 'Apagado'}</b>
+        <p>${on ? 'La web muestra "Torneo activo" en vivo y lleva a la tabla y los partidos. Se sacó el cartel de simulación.' : 'Apagado, la web muestra la pantalla previa y esta página tiene el cartel de simulación. Prendelo el día del torneo.'}</p>
+        <div class="toolbar"><button class="btn ${on ? 'ghost' : 'red'}" data-act="activo" data-confirm="Tocá de nuevo para ${on ? 'apagar' : 'prender'}">${on ? 'Apagar' : 'Prender'} torneo activo</button></div></section>
       <section class="panel"><b class="h">Fixture</b>
         <p>Sortea los 24 partidos de la fase general maximizando los cruces mujeres contra varones. Borra los resultados cargados y las copas.</p>
         <div class="toolbar"><button class="btn red" data-act="sortear" data-confirm="Tocá de nuevo para sortear">Sortear fixture</button></div></section>
@@ -285,6 +289,7 @@
     }
     const act = b.dataset.act; if (!act) return;
     if (needsConfirm(b)) return;
+    if (act === 'activo') { state.activo = !state.activo; save(state.activo ? 'Torneo activo prendido' : 'Torneo activo apagado'); }
     if (act === 'armar') { state.copas = B.buildCopas(state); save('Copas armadas con la tabla actual'); }
     if (act === 'sortear') {
       B.Store.generos().then(g => {

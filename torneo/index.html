@@ -12,8 +12,8 @@
 </head>
 <body>
 <header class="head"><div class="wrap">
-  <img src="/torneo/escudo.svg" alt="Escudo de La Bundes">
-  <h1>LA BUNDES</h1>
+  <a href="/" aria-label="Volver a BundesBirra" style="display:contents;color:inherit;text-decoration:none"><img src="/torneo/escudo.svg" alt="Escudo de La Bundes">
+  <h1>LA BUNDES</h1></a>
 </div></header>
 <nav class="tabs bottom" aria-label="Secciones"><div class="wrap" role="tablist">
   <button data-tab="tabla" class="on" role="tab">Tabla general</button>
@@ -21,7 +21,7 @@
   <button data-tab="copas" role="tab">Copas</button>
 </div></nav>
 <main class="wrap">
-  <div class="sim"><span class="tag red"><span>Simulación</span></span><span>Datos de prueba hasta el viernes 11/12.</span></div>
+  <div class="sim" id="sim" hidden><span class="tag red"><span>Simulación</span></span><span>Datos de prueba hasta el viernes 11/12.</span></div>
   <div id="view"></div>
 </main>
 <div class="sheet" id="info" hidden role="dialog" aria-modal="true" aria-labelledby="infoT"><div class="sheet-in">
@@ -213,6 +213,7 @@
   function render() {
     if (!state) { $('#view').innerHTML = '<p class="sub" style="padding:40px 0;text-align:center">Cargando el torneo…</p>'; return; }
     ag = B.agenda(state);
+    $('#sim').hidden = !!state.activo;
     document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     $('#view').innerHTML = { tabla: vTabla, partidos: vPartidos, copas: vCopas }[tab]();
   }

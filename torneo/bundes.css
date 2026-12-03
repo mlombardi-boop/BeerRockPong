@@ -383,3 +383,6 @@ section.fav{background:var(--card);border:1px solid var(--line);border-left:5px 
 .m.is-fav.juego{box-shadow:0 0 0 2px var(--red),0 0 0 4px var(--oro)}
 .m .side.mine{font-weight:700;color:var(--ink)}
 .m .side .fs{font-style:normal;color:var(--oro);margin-right:4px}
+
+.panel.activo{border:2px solid var(--line)}
+.panel.activo.on{border-color:var(--red);background:#FFF1F2}
