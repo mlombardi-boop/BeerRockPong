@@ -346,20 +346,47 @@
     if (!r.ok) { const e = new Error((body && body.message) || `HTTP ${r.status}`); e.server = true; throw e; }
     return body;
   }
+  /* Fusión de 3 vías: si dos organizadores guardan a la vez (por ejemplo, uno por mesa),
+     se aplica lo que cambió cada uno sobre lo último guardado, partido por partido. */
+  const same = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+  const isObj = x => x && typeof x === 'object' && !Array.isArray(x);
+  const byId = a => Array.isArray(a) && a.every(x => isObj(x) && x.id != null);
+  function merge(b, mine, theirs) {
+    if (same(mine, b)) return theirs;
+    if (same(theirs, b) || same(mine, theirs)) return mine;
+    if (isObj(mine) && isObj(theirs)) {
+      const o = {}, bb = isObj(b) ? b : {};
+      new Set([...Object.keys(mine), ...Object.keys(theirs)]).forEach(k => {
+        const v = merge(bb[k], mine[k], theirs[k]);
+        if (v !== undefined) o[k] = v;
+      });
+      return o;
+    }
+    if (byId(mine) && byId(theirs)) {
+      const bm = new Map((byId(b) ? b : []).map(x => [x.id, x])), tm = new Map(theirs.map(x => [x.id, x]));
+      return mine.map(x => (tm.has(x.id) ? merge(bm.get(x.id), x, tm.get(x.id)) : x));
+    }
+    return mine; // los dos cambiaron lo mismo: gana lo último que se cargó en este celular
+  }
   const listeners = new Set(), statusFns = new Set();
-  let cur = null, base = null, pending = null, sending = false, net = 'ok';
+  let cur = null, base = null, synced = null, pending = null, sending = false, net = 'ok';
   const setNet = v => { if (v !== net) { net = v; statusFns.forEach(f => f(v)); } };
   const emit = () => listeners.forEach(fn => fn(cur));
-  const cache = () => { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ state: cur, base })); } catch (e) {} };
+  const cache = () => { try { localStorage.setItem(CACHE_KEY, JSON.stringify({ state: cur, base, synced })); } catch (e) {} };
   const getClave = () => { try { return sessionStorage.getItem(CLAVE_KEY); } catch (e) { return null; } };
   async function pull() {
     if (sending || pending) return;
     try {
+      // primero solo la hora del último cambio (liviano); el estado completo solo si cambió
+      const t = await fetch(`${SB_URL}/rest/v1/torneo?id=eq.1&select=updated_at`, { headers: H, cache: 'no-store' });
+      if (!t.ok) throw new Error(`HTTP ${t.status}`);
+      const [tr] = await t.json();
+      setNet(net === 'offline' ? 'ok' : net);
+      if (!tr || (tr.updated_at === base && cur && synced)) return;
       const r = await fetch(`${SB_URL}/rest/v1/torneo?id=eq.1&select=state,updated_at`, { headers: H, cache: 'no-store' });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const [row] = await r.json();
-      setNet('ok');
-      if (row && row.updated_at !== base && !sending && !pending) { base = row.updated_at; cur = row.state; cache(); emit(); }
+      if (row && !sending && !pending) { base = row.updated_at; cur = row.state; synced = JSON.parse(JSON.stringify(row.state)); cache(); emit(); }
     } catch (e) { setNet('offline'); }
   }
   async function flush() {
@@ -368,10 +395,22 @@
     const s = pending; pending = null;
     try {
       base = await rpc('guardar_estado', { p_clave: getClave(), p_state: s, p_base: base });
-      sending = false; cache(); setNet('ok');
+      synced = s; sending = false; cache(); setNet('ok');
     } catch (e) {
       sending = false;
-      if (e.server && e.message === 'conflicto') { pending = null; base = null; setNet('conflicto'); await pull(); return; }
+      if (e.server && e.message === 'conflicto') {
+        // otro guardó antes: traigo lo último, le aplico mis cambios y reintento
+        try {
+          const r = await fetch(`${SB_URL}/rest/v1/torneo?id=eq.1&select=state,updated_at`, { headers: H, cache: 'no-store' });
+          const [row] = await r.json();
+          const mine = pending || s;
+          const merged = merge(synced, mine, row.state);
+          base = row.updated_at; synced = JSON.parse(JSON.stringify(row.state));
+          cur = merged; pending = JSON.parse(JSON.stringify(merged)); cache(); emit();
+          setTimeout(flush, 200);
+        } catch (err) { pending = pending || s; setNet('offline'); setTimeout(flush, 3000); }
+        return;
+      }
       if (e.server && e.message === 'clave') { setNet('clave'); return; }
       pending = pending || s; setNet('offline'); setTimeout(flush, 3000);
     }
@@ -380,7 +419,7 @@
   const Store = {
     // lo último que vio este dispositivo (para mostrar algo al instante); null si nunca cargó
     load() {
-      try { const c = JSON.parse(localStorage.getItem(CACHE_KEY)); if (c && c.state) { cur = c.state; base = c.base; } } catch (e) {}
+      try { const c = JSON.parse(localStorage.getItem(CACHE_KEY)); if (c && c.state) { cur = c.state; base = c.base; synced = c.synced || null; } } catch (e) {}
       return cur;
     },
     save(state) {
@@ -402,6 +441,7 @@
     // género de cada equipo, solo para sortear: {id: 'm' | 'v'}
     generos: () => rpc('generos', { p_clave: getClave() }),
     pendiente: () => sending || !!pending,
+    _merge: merge,
   };
 
   /* ---------- presentación compartida ---------- */

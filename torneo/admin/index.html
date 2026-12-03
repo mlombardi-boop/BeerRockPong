@@ -176,7 +176,7 @@
     const pend = state.fixture.filter(m => !B.played(m)).length;
     const msPend = B.standings(state).muerte.some(g => g.confirmed && !g.done);
     let h = `<div class="title"><div><h2>Co<em>pas</em></h2><p class="sub">${pend ? `Faltan ${pend} partidos de la fase general.` : 'Fase general completa.'} Se arman con la tabla del momento.</p></div>
-      <button class="btn red" data-act="armar"${msPend ? ' disabled' : ''}>${state.copas ? 'Volver a armar copas' : 'Armar copas con la tabla actual'}</button></div>`;
+      <button class="btn ${state.copas ? 'ghost' : 'red'}" data-act="armar"${state.copas ? ` data-confirm="${B.copaMatches(state).some(B.played) ? 'Borra los resultados de copas. Tocá de nuevo' : 'Tocá de nuevo para rearmar'}"` : ''}${msPend ? ' disabled' : ''}>${state.copas ? 'Volver a armar copas' : 'Armar copas con la tabla actual'}</button></div>`;
     if (state.copas && !msPend) {
       const rk = B.standings(state).map(r => r.team.id);
       const cambio = B.COPAS.some(c => { const sd = state.copas[c.id].seeds; return sd.some((id, i) => rk[c.from - 1 + i] !== id); });
@@ -206,10 +206,10 @@
       <section class="panel"><b class="h">Fixture</b>
         <p>Sortea los 24 partidos de la fase general maximizando los cruces mujeres contra varones. Borra los resultados cargados y las copas.</p>
         <div class="toolbar"><button class="btn red" data-act="sortear" data-confirm="Tocá de nuevo para sortear">Sortear fixture</button></div></section>
-      <section class="panel"><b class="h">Simulación</b>
+      ${on ? '' : `<section class="panel"><b class="h">Simulación</b>
         <p>Para probar antes del torneo. Carga resultados al azar en los partidos que falten.</p>
         <div class="toolbar"><button class="btn" data-act="simGeneral">Simular fase general</button><button class="btn" data-act="simCopas">Simular copas</button>
-        <button class="btn ghost" data-act="borrar" data-confirm="Tocá de nuevo para borrar">Borrar resultados</button></div></section>
+        <button class="btn ghost" data-act="borrar" data-confirm="Tocá de nuevo para borrar">Borrar resultados</button></div></section>`}
       </div>
       <div class="toolbar" style="margin-top:14px"><a class="btn ghost" href="/torneo/" target="_blank" rel="noopener" style="text-decoration:none">Ver página pública</a><a class="btn ghost" href="/torneo/qr/" target="_blank" rel="noopener" style="text-decoration:none">QR para imprimir</a><button class="btn ghost" data-act="salir">Salir</button></div>`;
   }
@@ -305,7 +305,7 @@
     }
     if (act === 'simGeneral') { B.simulateGeneral(state); save('Fase general simulada'); }
     if (act === 'simCopas') { B.simulateCopas(state); save('Copas simuladas'); }
-    if (act === 'borrar') { state.fixture.forEach(m => { m.sa = null; m.sb = null; m.live = false; delete m.wo; }); state.copas = null; state.muerte = {}; save('Resultados borrados'); }
+    if (act === 'borrar') { state.fixture.forEach(m => { m.sa = null; m.sb = null; m.live = false; delete m.wo; delete m.msw; delete m.endedAt; }); state.copas = null; state.muerte = {}; save('Resultados borrados'); }
     if (act === 'salir') { B.Store.logout(); location.reload(); return; }
     render();
   });
@@ -324,7 +324,6 @@
     ok: ['En línea', 'Todo guardado. La página pública lo ve en unos segundos.'],
     saving: ['Guardando', 'Enviando el cambio…'],
     offline: ['Sin conexión', 'Lo último no se guardó todavía; se reintenta solo. No cierres la página.'],
-    conflicto: ['Actualizado', 'Otro organizador guardó al mismo tiempo: se recargó lo último. Revisá tu último cambio.'],
     clave: ['Clave', 'La clave cambió o venció. Salí y volvé a entrar.'],
   };
   B.Store.onStatus(v => { const [t, d] = NET[v] || NET.ok; $('#net').className = 'sim net-' + v; $('#net').innerHTML = `<span class="tag${v === 'ok' ? '' : ' red'}"><span>${t}</span></span><span>${d}</span>`; if (v === 'conflicto') toast('Se recargó lo último guardado'); });
