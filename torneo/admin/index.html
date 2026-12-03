@@ -156,7 +156,7 @@
   const copaLabel = m => { const c = B.COPAS.find(x => m.id.startsWith(x.id)); return `${c.name} · ${/-f$/.test(m.id) ? 'Final' : 'Semi'} · ${B.hora(m)}`; };
   function vGeneral() {
     const done = state.fixture.filter(B.played).length;
-    const pills = `<div class="pills">${[0, 1, 2, 3].map(n => `<button data-mesaf="${n}" class="${mesaF === n ? 'on' : ''}"><span>${n ? 'Mesa ' + n : 'Todas'}</span></button>`).join('')}</div>`;
+    const pills = `<div class="pills">${[1, 2, 3, 0].map(n => `<button data-mesaf="${n}" class="${mesaF === n ? 'on' : ''}"><span>${n ? 'Mesa ' + n : 'Todas'}</span></button>`).join('')}</div>`;
     let h = `<div class="title"><div><h2>Fase <em>general</em></h2><p class="sub">Dos toques: quién ganó y cuántos vasos. Lo guardado baja plegado.</p></div><span class="counter num">${done}/${state.fixture.length} <small>cargados</small></span></div>
       ${pills}${mesaF ? '' : B.ahoraHTML(state, ag)}${msForms()}${mesaF ? '' : '<p class="hint">Deslizá para ver las otras mesas →</p>'}<div class="lanes${mesaF ? ' one' : ''}">`;
     for (let mesa = 1; mesa <= B.MESAS; mesa++) {
