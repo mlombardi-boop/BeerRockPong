@@ -132,6 +132,26 @@ const sc=document.createElement('script');sc.src='https://open.spotify.com/embed
 </script>
 '''
 
+# Cupo completo: los botones de inscripción pasan a "Lista de espera" (celeste) y se avisa en la portada
+CUPO_COMPLETO = True
+if CUPO_COMPLETO:
+    s, n = re.subn(r'<a class="btn primary" ' + re.escape(form) + r'([^>]*)>(?:Inscribí tu equipo|Inscribirme)</a>',
+                   lambda m: f'<a class="btn espera" {form}{m.group(1)}>Lista de espera</a>', s)
+    if n != 4:
+        raise SystemExit(f"Esperaba 4 botones de inscripción y encontré {n}")
+    sub('        <div class="lbl">Preinscripción</div>\n        <div class="cupo-big">No te quedes afuera</div>',
+        '        <div class="lbl">Fecha 1</div>\n        <div class="cupo-big">Cupo completo</div>')
+    sub("'After','No te quedes afuera'];", "'After','Cupo completo'];")
+    sub('<span class="pill warn">Inscripciones abiertas</span>', '<span class="pill warn">Cupo completo</span>')
+    sub('      <p class="lede">Vení con tu equipo a competir.', '      <div class="cupo-stamp">Cupo completo</div>\n      <p class="lede">Vení con tu equipo a competir.')
+    s += """
+<style>
+.btn.espera{background:#6CACE4;color:#0B1F33}
+.btn.espera:hover{background:#4F97D6}
+.cupo-stamp{display:inline-block;margin:6px 0 10px;padding:6px 14px;border:3px solid var(--orange);color:var(--orange);border-radius:8px;font-family:var(--f-display);font-size:clamp(22px,6vw,34px);line-height:1;letter-spacing:.04em;text-transform:uppercase;transform:rotate(-3deg)}
+</style>
+"""
+
 # Torneo activo: lo prende el admin (/torneo/admin, Ajustes). Prendido, "Torneo activo" lleva a /torneo con la tabla y los partidos en vivo
 s += """
 <style>
