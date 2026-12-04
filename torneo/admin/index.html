@@ -90,7 +90,8 @@
   const pick = {};
   function resForm(m, label) {
     const st = B.status(m), done = B.played(m);
-    const w = pick[m.id] ?? B.winner(m);
+    const grupo = m.round != null; // el empate solo existe en la fase general
+    const w = pick[m.id] ?? (B.empate(m) ? 'x' : B.winner(m));
     const cur = done && B.winner(m) === w ? B.rem(m) : null;
     const short = id => B.esc(B.teamShort(state, id));
     return `<div class="am ${st}" data-form="${m.id}">
@@ -99,15 +100,18 @@
       ${st !== 'final' ? `<label class="mesa-sel">Mesa <select data-mesa="${m.id}">${[1, 2, 3].map(n => `<option${n === B.mesaDe(m) ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
       <div class="q">1 · ¿Quién ganó?</div>
       <div class="tws">${[m.a, m.b].map(id => `<button class="tw${w === id ? ' on' : ''}" data-win="${m.id}" data-t="${id}">${short(id)}</button>`).join('')}</div>
+      ${grupo ? `<button class="tw emp${w === 'x' ? ' on' : ''}" data-empate="${m.id}">Empate <span>(iguales después del tiro extra · 1 punto cada uno)</span></button>` : ''}
       <div class="q">2 · Vasos en pie del ganador <span>(por tiempo: la diferencia)</span></div>
-      <div class="nums">${[1, 2, 3, 4, 5, 6].map(n => `<button class="nb${cur === n ? ' on' : ''}" data-n="${n}" data-m="${m.id}"${w == null ? ' disabled' : ''}>${n}</button>`).join('')}</div>
+      <div class="nums">${[1, 2, 3, 4, 5, 6].map(n => `<button class="nb${cur === n ? ' on' : ''}" data-n="${n}" data-m="${m.id}"${w == null || w === 'x' ? ' disabled' : ''}>${n}</button>`).join('')}</div>
       ${done ? `<div class="act"><button class="wo-link" data-clear="${m.id}">Borrar resultado</button></div>` : ''}
     </div>`;
   }
   // resumen de una línea para los finalizados (se abre para corregir)
   function foldLine(m, label) {
     const w = B.winner(m), l = w === m.a ? m.b : m.a;
-    return `<details class="fold"><summary><small>${label}</small><span><b>${B.esc(B.teamShort(state, w))}</b> ${B.rem(m) ? B.rem(m) + '-0' : 'gana por muerte súbita a'} ${B.esc(B.teamShort(state, l))}</span></summary>${resForm(m, label)}</details>`;
+    const txt = B.empate(m) ? `${B.esc(B.teamShort(state, m.a))} <b>empate</b> ${B.esc(B.teamShort(state, m.b))}`
+      : `<b>${B.esc(B.teamShort(state, w))}</b> ${B.rem(m) ? B.rem(m) + '-0' : 'gana por muerte súbita a'} ${B.esc(B.teamShort(state, l))}`;
+    return `<details class="fold"><summary><small>${label}</small><span>${txt}</span></summary>${resForm(m, label)}</details>`;
   }
   // aviso de choque: otro partido sin jugar en la misma mesa y el mismo horario
   function choque(m) {
@@ -277,6 +281,11 @@
       save(t.ok ? `Equipo ${t.id} confirmado` : `Equipo ${t.id} editable`); render(); return;
     }
     if (b.dataset.win) { pick[b.dataset.win] = +b.dataset.t; render(); return; }
+    if (b.dataset.empate) {
+      const m = findMatch(b.dataset.empate);
+      m.sa = 0; m.sb = 0; delete m.wo; delete m.msw; if (!m.endedAt) m.endedAt = Date.now(); delete pick[m.id];
+      save(`Guardado: empate ${B.teamShort(state, m.a).split(' · ')[0]} – ${B.teamShort(state, m.b).split(' · ')[0]}`); render(); return;
+    }
     if (b.dataset.n != null) {
       const m = findMatch(b.dataset.m), w = pick[m.id] ?? B.winner(m), n = +b.dataset.n;
       if (w == null) return;

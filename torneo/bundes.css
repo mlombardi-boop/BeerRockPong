@@ -352,6 +352,8 @@ section.fav{background:var(--card);border:1px solid var(--line);border-left:5px 
 .tws{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .tw{border:2px solid var(--line);background:#fff;border-radius:8px;padding:9px 8px;font-weight:700;font-size:13px;line-height:1.25;text-align:left;color:var(--ink);min-height:52px}
 .tw.on{border-color:var(--red);background:var(--red);color:#fff}
+.tw.emp{width:100%;margin-top:6px;min-height:0;text-align:center}.tw.emp span{font-weight:400;font-size:11px;opacity:.75}
+.side.tie{opacity:.85}
 .nums{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
 .nb{border:2px solid var(--ink);background:#fff;border-radius:8px;font-family:var(--f-title);font-size:26px;line-height:1;padding:9px 0 6px;color:var(--ink)}
 .nb.on{background:var(--ink);color:#fff}

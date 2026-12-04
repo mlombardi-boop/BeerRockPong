@@ -154,12 +154,13 @@
   }
 
   /* ---------- puntaje y tabla ---------- */
-  /* 3 puntos por victoria. +/−: el ganador suma 1 por vaso en pie (+1 de bonus si gana 6-0)
-     y el perdedor resta 1 por cada vaso que le quedó en pie al rival. Pts = 3 × PG; el +/− solo desempata. */
-  const PTS_WIN = 3;
+  /* 3 puntos por victoria, 1 por empate (solo fase general). +/−: el ganador suma 1 por vaso en pie
+     y el perdedor resta 1 por cada vaso que le quedó en pie al rival; el bonus del 6-0 va aparte. */
+  const PTS_WIN = 3, PTS_DRAW = 1;
   const score = rem => ({ w: rem, l: -rem }); // +/− = diferencia de vasos; el bonus del 6-0 va aparte
   const played = m => m && m.sa != null && m.sb != null;
-  // empate de vasos a los 15 minutos: se define por muerte súbita y queda guardado quién ganó (msw), con diferencia 0
+  // empate (fase general): 0-0 sin ganador. msw es de una versión vieja (empate definido por muerte súbita)
+  const empate = m => played(m) && m.sa === m.sb && m.msw == null;
   const winner = m => (played(m) ? (m.sa > m.sb ? m.a : m.sa < m.sb ? m.b : m.msw ?? null) : null);
   const loser = m => (played(m) ? (winner(m) === m.a ? m.b : winner(m) === m.b ? m.a : null) : null);
   const rem = m => Math.max(m.sa, m.sb);
@@ -215,7 +216,7 @@
   const horaEst = m => (m && m.est && m.estReal ? fmt(m.est) : m ? hora(m) : '');
 
   function standings(state) {
-    const rows = new Map(state.teams.map(t => [t.id, { team: t, pj: 0, pg: 0, pp: 0, vasos: 0, favor: 0, bonus: 0, dif: 0, pts: 0, ms: false }]));
+    const rows = new Map(state.teams.map(t => [t.id, { team: t, pj: 0, pg: 0, pe: 0, pp: 0, vasos: 0, favor: 0, bonus: 0, dif: 0, pts: 0, ms: false }]));
     const h2h = new Map();
     state.fixture.filter(m => played(m) && winner(m) != null).forEach(m => {
       const w = rows.get(winner(m)), l = rows.get(loser(m)), s = score(rem(m));
@@ -223,8 +224,9 @@
       l.pj++; l.pp++; l.vasos -= rem(m); l.dif += s.l;
       h2h.set(key(m.a, m.b), winner(m));
     });
+    state.fixture.filter(empate).forEach(m => [m.a, m.b].forEach(id => { const r = rows.get(id); r.pj++; r.pe++; r.pts += PTS_DRAW; }));
     const list = [...rows.values()];
-    /* orden: puntos (3 por victoria), +/−, vasos a favor, bonus, partido entre ellos; si sigue, muerte súbita */
+    /* orden: puntos (3 por victoria, 1 por empate), +/−, vasos a favor, bonus, partido entre ellos; si sigue, muerte súbita */
     const tied = (x, y) => x.pts === y.pts && x.dif === y.dif && x.favor === y.favor && x.bonus === y.bonus;
     list.sort((x, y) => {
       if (y.pts !== x.pts) return y.pts - x.pts;
@@ -305,7 +307,7 @@
   }
   function simulateGeneral(state) {
     const R = rng(Date.now());
-    state.fixture.forEach(m => { if (!played(m)) { [m.sa, m.sb] = randomResult(R); m.live = false; } });
+    state.fixture.forEach(m => { if (!played(m)) { [m.sa, m.sb] = R() < 0.08 ? [0, 0] : randomResult(R); m.live = false; } });
   }
   function simulateCopas(state) {
     const R = rng(Date.now() + 7);
@@ -474,6 +476,6 @@
     COPAS, CUTS, MESAS, ROUNDS,
     drawFixture, standings, zoneOf, buildCopas, resolveCopas, copaMatches,
     simulateGeneral, simulateCopas, validResult, score, played, winner, rem,
-    Store, esc, teamName, teamShort, ahoraHTML, teamById, initialState, status, hora, mesaDe, agenda, horaEst, fmt, turnoDe,
+    Store, esc, teamName, teamShort, ahoraHTML, teamById, initialState, status, empate, hora, mesaDe, agenda, horaEst, fmt, turnoDe,
   };
 })();
