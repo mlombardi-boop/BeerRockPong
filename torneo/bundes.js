@@ -13,7 +13,7 @@
     { players: ['Sofía Derudder', 'Juana Subirá', 'Violeta Sarkany'] },
     { players: ['Francisco Vacas', 'Luigi Miranda', 'Balta Allende'] },
     { players: ['Valentina Elías Ongania', 'Valeria Citro', 'Lourdes De Roia'] },
-    { players: ['Francisco Arning', 'Joaquín Raffinetti', 'Martín Viggiano'] },
+    { players: ['Francisco Arning', 'Joaquín Raffinetti', 'Erno López Jordán'] },
     { players: ['Felipe Gahan', 'Juan Mazzuca', 'Francisco Pichon'] },
     { players: ['Fresa Garoby', 'Ignacio Morandini', 'Nacho Acosta'] },
     { players: ['Fela Menendez', 'Nano Alliati', 'Teo Barclay'] },
