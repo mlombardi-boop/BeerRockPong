@@ -100,7 +100,7 @@
       ${st !== 'final' ? `<label class="mesa-sel">Mesa <select data-mesa="${m.id}">${[1, 2, 3].map(n => `<option${n === B.mesaDe(m) ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
       <div class="q">1 · ¿Quién ganó?</div>
       <div class="tws">${[m.a, m.b].map(id => `<button class="tw${w === id ? ' on' : ''}" data-win="${m.id}" data-t="${id}">${short(id)}</button>`).join('')}</div>
-      ${grupo ? `<button class="tw emp${w === 'x' ? ' on' : ''}" data-empate="${m.id}">Empate <span>(iguales después del tiro extra · 1 punto cada uno)</span></button>` : ''}
+      ${grupo ? `<button class="tw emp${w === 'x' ? ' on' : ''}" data-empate="${m.id}">Empate <span>(iguales a los 15 minutos · 1 punto cada uno)</span></button>` : ''}
       <div class="q">2 · Vasos en pie del ganador <span>(por tiempo: la diferencia)</span></div>
       <div class="nums">${[1, 2, 3, 4, 5, 6].map(n => `<button class="nb${cur === n ? ' on' : ''}" data-n="${n}" data-m="${m.id}"${w == null || w === 'x' ? ' disabled' : ''}>${n}</button>`).join('')}</div>
       ${done ? `<div class="act"><button class="wo-link" data-clear="${m.id}">Borrar resultado</button></div>` : ''}
