@@ -56,11 +56,20 @@
 
   /* ---------- sorteo ----------
      3 partidos por equipo, sin repetir rival. Cada "Partido" (ronda) junta a los 16 equipos.
-     Género (solo para el sorteo): cada equipo juega por lo menos un partido mixto y por lo menos
-     uno contra su mismo género. Dentro de eso se busca la mayor cantidad de cruces mixtos
-     (con 7 equipos de mujeres y 9 de varones el máximo posible es 13 de 24). */
+     Reglas del sorteo:
+     · Género (viene de la base, no se publica): cada equipo juega por lo menos un partido contra
+       varones y uno contra mujeres.
+     · Grupos de amigos: cada equipo con grupo se cruza exactamente una vez con alguien de su grupo.
+     · Los que saben jugar arrancan: en el Partido 1 cada uno juega contra un equipo que no sabe,
+       y esos partidos van primero en el orden de juego. */
+  const SORTEO = {
+    saben: [1, 10, 2, 3, 7, 9, 14],
+    grupos: { Keke: [1, 10], Gloria: [2, 3, 7, 9], Kikis: [7, 9], Hockey: [15, 16] },
+  };
+  const amigos = id => new Set(Object.values(SORTEO.grupos).filter(g => g.includes(id)).flat().filter(x => x !== id));
   /* Orden de juego: 8 turnos de 3 partidos (uno por mesa), primero todo el Partido 1, después el 2 y el 3.
      Ningún equipo juega dos turnos seguidos, así siempre descansa al menos un turno. */
+  const sabe = id => SORTEO.saben.includes(id);
   function schedule(rounds, R) {
     const per = rounds[0].length, total = per * rounds.length;
     const items = rounds.map((pairs, r) => pairs.map(([a, b]) => [a, b, r]));
@@ -77,6 +86,7 @@
       for (const i of shuffle(items[r].map((_, i) => i), R)) {
         if (used[r][i]) continue;
         const [a, b] = items[r][i];
+        if (r === 0 && !sabe(a) && !sabe(b) && items[0].some(([x, y], j) => !used[0][j] && j !== i && (sabe(x) || sabe(y)))) continue;
         if (cur.has(a) || cur.has(b) || prev.has(a) || prev.has(b)) continue;
         used[r][i] = true; cur.add(a); cur.add(b); seq.push(items[r][i]);
         if (place(pos + 1)) return true;
@@ -91,57 +101,43 @@
   function drawFixture(teams, seed) {
     const R = rng(seed || Date.now());
     const G = new Map(teams.map(t => [t.id, t.g]));
-    const W = teams.filter(t => t.g === 'm').map(t => t.id);
-    const V = teams.filter(t => t.g === 'v').map(t => t.id);
-    // mixtos posibles por ronda: impar (las mujeres que no cruzan van de a pares)
-    const maxMix = W.length % 2 ? [5, 5, 3] : [6, 6, 2];
-    // empareja la lista en pares sin repetir rival (backtracking)
-    const pairUp = (ids, played) => {
-      if (!ids.length) return [];
-      const [x, ...rest] = ids;
-      for (let i = 0; i < rest.length; i++) {
-        if (played.has(key(x, rest[i]))) continue;
-        const sub = pairUp(rest.filter((_, j) => j !== i), played);
-        if (sub) return [[x, rest[i]], ...sub];
-      }
-      return null;
-    };
-    for (let attempt = 0; attempt < 20000; attempt++) {
+    const A = new Map(teams.map(t => [t.id, amigos(t.id)]));
+    for (let attempt = 0; attempt < 50000; attempt++) {
       const played = new Set();
-      const mix = new Map(teams.map(t => [t.id, 0])), same = new Map(teams.map(t => [t.id, 0]));
-      const plan = shuffle(maxMix.slice(), R);
+      const grp = new Map(teams.map(t => [t.id, 0]));
       const rounds = [];
+      // arma una ronda: pares sin repetir rival, máximo un cruce con su grupo y, en el Partido 1, los que saben contra los que no
+      const pairUp = (ids, r) => {
+        if (!ids.length) return [];
+        const [x, ...rest] = ids;
+        for (const y of shuffle(rest.slice(), R)) {
+          if (played.has(key(x, y))) continue;
+          const amig = A.get(x).has(y);
+          if (amig && (grp.get(x) || grp.get(y))) continue;
+          if (r === 0 && sabe(x) && sabe(y)) continue;
+          if (amig) { grp.set(x, 1); grp.set(y, 1); }
+          const sub = pairUp(rest.filter(z => z !== y), r);
+          if (sub) return [[x, y], ...sub];
+          if (amig) { grp.set(x, 0); grp.set(y, 0); }
+        }
+        return null;
+      };
       let ok = true;
       for (let r = 0; r < ROUNDS && ok; r++) {
-        const k = plan[r], left = ROUNDS - r;
-        // prioridad para cruzar: los que todavía no jugaron mixto; nadie que ya no pueda tener su partido del mismo género
-        const pick = ids => shuffle(ids.slice(), R)
-          .filter(id => mix.get(id) < 2)
-          .sort((x, y) => mix.get(x) - mix.get(y) || (left - 1 - (same.get(y) ? 1 : 0)) - (left - 1 - (same.get(x) ? 1 : 0)));
-        const w = pick(W).slice(0, k), v = pick(V);
-        if (w.length < k) { ok = false; break; }
-        // mixtos: cada mujer elegida contra un varón sin repetir
-        const used = new Set(), pairs = [];
-        const tryMix = i => {
-          if (i === w.length) return true;
-          for (const x of v) {
-            if (used.has(x) || played.has(key(w[i], x))) continue;
-            used.add(x); pairs.push([w[i], x]);
-            if (tryMix(i + 1)) return true;
-            used.delete(x); pairs.pop();
-          }
-          return false;
-        };
-        if (!tryMix(0)) { ok = false; break; }
-        const restW = shuffle(W.filter(id => !w.includes(id)), R), restV = shuffle(V.filter(id => !used.has(id)), R);
-        const ww = pairUp(restW, played), vv = pairUp(restV, played);
-        if (!ww || !vv) { ok = false; break; }
-        const all = [...pairs, ...ww, ...vv];
-        all.forEach(([a, b]) => { played.add(key(a, b)); const m = G.get(a) !== G.get(b); [a, b].forEach(id => (m ? mix : same).set(id, (m ? mix : same).get(id) + 1)); });
-        rounds.push(shuffle(all, R));
+        // primero los que saben (en el Partido 1 tienen que agarrar a uno que no sabe)
+        const ids = shuffle(teams.map(t => t.id), R).sort((x, y) => (r === 0 ? sabe(y) - sabe(x) : 0));
+        const pr = pairUp(ids, r);
+        if (!pr) { ok = false; break; }
+        pr.forEach(([a, b]) => played.add(key(a, b)));
+        rounds.push(pr);
       }
       if (!ok) continue;
-      if (teams.some(t => !mix.get(t.id) || !same.get(t.id))) continue;
+      const rivals = id => rounds.flat().filter(p => p.includes(id)).map(p => (p[0] === id ? p[1] : p[0]));
+      const bien = teams.every(t => {
+        const rv = rivals(t.id);
+        return rv.some(x => G.get(x) === 'v') && rv.some(x => G.get(x) === 'm') && (!A.get(t.id).size || rv.filter(x => A.get(t.id).has(x)).length === 1);
+      });
+      if (!bien) continue;
       const order = schedule(rounds, R);
       if (!order) continue;
       // turno = tanda de 3 partidos en simultáneo, uno por mesa
