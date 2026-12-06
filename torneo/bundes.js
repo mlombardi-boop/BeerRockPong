@@ -64,7 +64,7 @@
        y esos partidos van primero en el orden de juego. */
   const SORTEO = {
     saben: [1, 10, 2, 3, 7, 9, 14],
-    grupos: { Keke: [1, 10], Gloria: [2, 3, 7, 9], Kikis: [7, 9], Hockey: [15, 16] },
+    grupos: { Keke: [1, 10], Gloria: [2, 3, 7, 9], Kikis: [12, 13], Hockey: [15, 16] },
   };
   const amigos = id => new Set(Object.values(SORTEO.grupos).filter(g => g.includes(id)).flat().filter(x => x !== id));
   /* Orden de juego: 8 turnos de 3 partidos (uno por mesa), primero todo el Partido 1, después el 2 y el 3.
