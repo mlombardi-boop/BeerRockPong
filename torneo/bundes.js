@@ -102,40 +102,57 @@
     const R = rng(seed || Date.now());
     const G = new Map(teams.map(t => [t.id, t.g]));
     const A = new Map(teams.map(t => [t.id, amigos(t.id)]));
-    for (let attempt = 0; attempt < 50000; attempt++) {
-      const played = new Set();
-      const grp = new Map(teams.map(t => [t.id, 0]));
+    // cruces de grupo armados de antemano: cada equipo con grupo juega una sola vez con uno de sus amigos
+    const grupoPares = () => {
+      const libres = shuffle(teams.map(t => t.id).filter(id => A.get(id).size), R), pares = [];
+      const arma = () => {
+        const x = libres.find(id => !pares.flat().includes(id));
+        if (x == null) return true;
+        for (const y of shuffle([...A.get(x)], R)) {
+          if (pares.flat().includes(y)) continue;
+          pares.push([x, y]);
+          if (arma()) return true;
+          pares.pop();
+        }
+        return false;
+      };
+      return arma() ? pares : null;
+    };
+    for (let attempt = 0; attempt < 5000; attempt++) {
+      const fijos = grupoPares();
+      if (!fijos) continue;
+      // cada cruce de grupo va a una ronda; en el Partido 1 solo si ninguno de los dos sabe
+      const rondaDe = fijos.map(([x, y]) => { const op = [0, 1, 2].filter(r => r > 0 || (!sabe(x) && !sabe(y))); return op[Math.floor(R() * op.length)]; });
+      const played = new Set(fijos.map(([x, y]) => key(x, y)));
       const rounds = [];
-      // arma una ronda: pares sin repetir rival, máximo un cruce con su grupo y, en el Partido 1, los que saben contra los que no
+      // arma una ronda: pares sin repetir rival, sin otro cruce entre amigos y, en el Partido 1, los que saben contra los que no
       const pairUp = (ids, r) => {
         if (!ids.length) return [];
         const [x, ...rest] = ids;
         for (const y of shuffle(rest.slice(), R)) {
-          if (played.has(key(x, y))) continue;
-          const amig = A.get(x).has(y);
-          if (amig && (grp.get(x) || grp.get(y))) continue;
+          if (played.has(key(x, y)) || A.get(x).has(y)) continue;
           if (r === 0 && sabe(x) && sabe(y)) continue;
-          if (amig) { grp.set(x, 1); grp.set(y, 1); }
           const sub = pairUp(rest.filter(z => z !== y), r);
           if (sub) return [[x, y], ...sub];
-          if (amig) { grp.set(x, 0); grp.set(y, 0); }
         }
         return null;
       };
       let ok = true;
       for (let r = 0; r < ROUNDS && ok; r++) {
+        const pre = fijos.filter((_, i) => rondaDe[i] === r);
+        const enJuego = new Set(pre.flat());
         // primero los que saben (en el Partido 1 tienen que agarrar a uno que no sabe)
-        const ids = shuffle(teams.map(t => t.id), R).sort((x, y) => (r === 0 ? sabe(y) - sabe(x) : 0));
+        const ids = shuffle(teams.map(t => t.id).filter(id => !enJuego.has(id)), R).sort((x, y) => (r === 0 ? sabe(y) - sabe(x) : 0));
         const pr = pairUp(ids, r);
         if (!pr) { ok = false; break; }
         pr.forEach(([a, b]) => played.add(key(a, b)));
-        rounds.push(pr);
+        rounds.push([...pre, ...pr]);
       }
       if (!ok) continue;
       const rivals = id => rounds.flat().filter(p => p.includes(id)).map(p => (p[0] === id ? p[1] : p[0]));
       const bien = teams.every(t => {
         const rv = rivals(t.id);
-        return rv.some(x => G.get(x) === 'v') && rv.some(x => G.get(x) === 'm') && (!A.get(t.id).size || rv.filter(x => A.get(t.id).has(x)).length === 1);
+        return rv.some(x => G.get(x) === 'v') && rv.some(x => G.get(x) === 'm');
       });
       if (!bien) continue;
       const order = schedule(rounds, R);
