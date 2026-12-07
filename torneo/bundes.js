@@ -18,9 +18,9 @@
     { players: ['Fresa Garoby', 'Ignacio Morandini', 'Nacho Acosta'] },
     { players: ['Fela Menendez', 'Nano Alliati', 'Teo Barclay'] },
     { players: ['Martina Zanetti', 'Mora Iwan', 'Fátima Castaño'] },
-    { players: ['Francisca Estrella', 'Julieta Marina', 'Lucía Bertone'] },
+    { players: ['Julieta Marina', 'Lucía Bertone', 'Victoria Gutierrez'] },
     { players: ['Madeleine Fanton', 'Ariana Balbo', 'Paz Bavio'] },
-    { players: ['Bauti Peña', 'Matías Peña', 'Fede Gavaldá'] },
+    { players: ['Francisco Macias', 'Delfina Martignone', 'Martina Barzi'] },
     { players: ['Josefina Girini', 'Clara Taiana', 'Maia Tezanos Pinto'] },
     { players: ['Paula Oberst', 'Lucrecia Ureta', 'Delfina Cicerchia'] },
   ];
@@ -63,7 +63,8 @@
      · Los que saben jugar arrancan: en el Partido 1 cada uno juega contra un equipo que no sabe,
        y esos partidos van primero en el orden de juego. */
   const SORTEO = {
-    saben: [1, 10, 2, 3, 7, 9, 14],
+    saben: [1, 10, 2, 3, 7, 9],
+    mixtos: [14], // equipo mixto: cuenta como rival varón y como rival mujer
     grupos: { Keke: [1, 10], Gloria: [2, 3, 7, 9], Kikis: [12, 13], Hockey: [15, 16] },
   };
   const amigos = id => new Set(Object.values(SORTEO.grupos).filter(g => g.includes(id)).flat().filter(x => x !== id));
@@ -100,7 +101,7 @@
 
   function drawFixture(teams, seed) {
     const R = rng(seed || Date.now());
-    const G = new Map(teams.map(t => [t.id, t.g]));
+    const G = new Map(teams.map(t => [t.id, SORTEO.mixtos.includes(t.id) ? 'x' : t.g]));
     const A = new Map(teams.map(t => [t.id, amigos(t.id)]));
     // cruces de grupo armados de antemano: cada equipo con grupo juega una sola vez con uno de sus amigos
     const grupoPares = () => {
@@ -152,7 +153,7 @@
       const rivals = id => rounds.flat().filter(p => p.includes(id)).map(p => (p[0] === id ? p[1] : p[0]));
       const bien = teams.every(t => {
         const rv = rivals(t.id);
-        return rv.some(x => G.get(x) === 'v') && rv.some(x => G.get(x) === 'm');
+        return rv.some(x => G.get(x) !== 'm') && rv.some(x => G.get(x) !== 'v');
       });
       if (!bien) continue;
       const order = schedule(rounds, R);
