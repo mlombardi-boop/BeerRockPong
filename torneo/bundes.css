@@ -407,3 +407,7 @@ nav.tabs[hidden]{display:none!important}
   .mesa .m .top{flex-wrap:wrap;justify-content:flex-start;row-gap:4px}
   .mesa .m .top small{flex:1 0 100%}
 }
+
+/* admin: vista de la página pública */
+#pub{display:block;width:100%;height:calc(100dvh - 150px);min-height:520px;border:2px solid var(--ink);border-radius:12px;background:var(--bg,#F3EEE7)}
+.pub-nota{margin:4px 0 10px}

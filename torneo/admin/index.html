@@ -32,10 +32,12 @@
     <button data-tab="general" role="tab">Fase general</button>
     <button data-tab="copas" role="tab">Copas</button>
     <button data-tab="ajustes" role="tab">Ajustes</button>
+    <button data-tab="publica" role="tab">Pública</button>
   </div></nav>
   <main class="wrap">
     <div class="sim" id="net"><span class="tag"><span>…</span></span><span>Conectando…</span></div>
     <div id="view"></div>
+    <div id="pubWrap" hidden><p class="sub pub-nota">Así se ve la página pública con lo que está cargado ahora. La gente la ve recién cuando prendés "Torneo activo".</p><iframe id="pub" title="Página pública"></iframe></div>
   </main>
 </div>
 <div class="toast" id="toast" role="status" hidden></div>
@@ -229,6 +231,10 @@
     if (!state) { $('#view').innerHTML = '<p class="sub" style="padding:40px 0;text-align:center">Cargando el torneo…</p>'; return; }
     ag = B.agenda(state);
     document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+    // la página pública va en un iframe fijo (no se recarga con cada actualización)
+    const pub = tab === 'publica';
+    $('#pubWrap').hidden = !pub; $('#view').hidden = pub;
+    if (pub) { if (!$('#pub').src) $('#pub').src = '/torneo/'; return; }
     $('#view').innerHTML = { equipos: vEquipos, general: vGeneral, copas: vCopas, ajustes: vAjustes }[tab]();
   }
 

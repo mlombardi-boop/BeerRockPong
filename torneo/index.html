@@ -209,10 +209,12 @@
   /* reloj y cómo viene cada mesa */
 
 
+  // vista previa: solo cuando la página está embebida en el admin con sesión iniciada
+  const PREVIEW = (() => { try { return window.parent !== window && window.parent.location.pathname.startsWith('/torneo/admin') && window.parent.Bundes.Store.hasClave(); } catch (e) { return false; } })();
   function render() {
     if (!state) { $('#view').innerHTML = '<p class="sub" style="padding:40px 0;text-align:center">Cargando el torneo…</p>'; return; }
-    // hasta que el admin prenda "Torneo activo" no se muestra nada
-    const cerrado = !state.activo;
+    // hasta que el admin prenda "Torneo activo" no se muestra nada (salvo la vista previa adentro del admin)
+    const cerrado = !state.activo && !PREVIEW;
     document.querySelector('nav.tabs').hidden = cerrado;
     if (cerrado) {
       $('#sim').hidden = true;
@@ -224,7 +226,7 @@
       return;
     }
     ag = B.agenda(state);
-    $('#sim').hidden = !!state.activo;
+    $('#sim').hidden = !!state.activo || PREVIEW;
     document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     $('#view').innerHTML = { tabla: vTabla, partidos: vPartidos, copas: vCopas }[tab]();
   }
