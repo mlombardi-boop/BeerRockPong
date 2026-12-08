@@ -65,6 +65,7 @@
   const SORTEO = {
     saben: [1, 10, 2, 3, 7, 9],
     fijos: [[1, 4], [3, 5]], // cruces pedidos: Vallve vs Derudder, Iriondo (Bustos) vs Vacas (Miranda)
+    prohibidos: [[2, 14], [1, 11]], // no se cruzan: Ahuad (Molina) vs Macias (Barzi), Vallve (Guevara) vs Zanetti (Iwan)
     mixtos: [14], // equipo mixto: neutro, no cuenta ni como varón ni como mujer
     grupos: { Keke: [1, 10], Gloria: [2, 3, 7, 9], Kikis: [12, 13], Hockey: [15, 16], NN: [5, 8] },
   };
@@ -104,6 +105,7 @@
     const R = rng(seed || Date.now());
     const G = new Map(teams.map(t => [t.id, SORTEO.mixtos.includes(t.id) ? 'x' : t.g]));
     const A = new Map(teams.map(t => [t.id, amigos(t.id)]));
+    const prohibido = (x, y) => SORTEO.prohibidos.some(([a, b]) => (a === x && b === y) || (a === y && b === x));
     // cruces de grupo armados de antemano: cada equipo con grupo juega una sola vez con uno de sus amigos
     const grupoPares = () => {
       const libres = shuffle(teams.map(t => t.id).filter(id => A.get(id).size), R), pares = [];
@@ -135,7 +137,7 @@
         if (!ids.length) return [];
         const [x, ...rest] = ids;
         for (const y of shuffle(rest.slice(), R)) {
-          if (played.has(key(x, y)) || A.get(x).has(y)) continue;
+          if (played.has(key(x, y)) || A.get(x).has(y) || prohibido(x, y)) continue;
           if (r === 0 && sabe(x) && sabe(y)) continue;
           const sub = pairUp(rest.filter(z => z !== y), r);
           if (sub) return [[x, y], ...sub];
