@@ -66,6 +66,7 @@
     saben: [1, 10, 2, 3, 7, 9],
     fijos: [[1, 4], [3, 5]], // cruces pedidos: Vallve vs Derudder, Iriondo (Bustos) vs Vacas (Miranda)
     prohibidos: [[2, 14], [1, 11]], // no se cruzan: Ahuad (Molina) vs Macias (Barzi), Vallve (Guevara) vs Zanetti (Iwan)
+    noTurno1: [1, 9], // llegan más tarde: Vallve, Garoby (Acosta)
     mixtos: [14], // equipo mixto: neutro, no cuenta ni como varón ni como mujer
     grupos: { Keke: [1, 10], Gloria: [2, 3, 7, 9], Kikis: [12, 13], Hockey: [15, 16], NN: [5, 8] },
   };
@@ -91,6 +92,7 @@
         const [a, b] = items[r][i];
         if (r === 0 && !sabe(a) && !sabe(b) && items[0].some(([x, y], j) => !used[0][j] && j !== i && (sabe(x) || sabe(y)))) continue;
         if (cur.has(a) || cur.has(b) || prev.has(a) || prev.has(b)) continue;
+        if (t === 0 && (SORTEO.noTurno1.includes(a) || SORTEO.noTurno1.includes(b))) continue;
         used[r][i] = true; cur.add(a); cur.add(b); seq.push(items[r][i]);
         if (place(pos + 1)) return true;
         used[r][i] = false; cur.delete(a); cur.delete(b); seq.pop();
