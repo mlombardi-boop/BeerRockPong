@@ -390,3 +390,12 @@ section.fav{background:var(--card);border:1px solid var(--line);border-left:5px 
 .panel.activo.on{border-color:var(--red);background:#FFF1F2}
 
 .lanes.one{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:1fr;overflow:visible}
+
+/* antes del torneo */
+.pronto{text-align:center;padding:48px 0 32px;display:grid;justify-items:center;gap:10px}
+.pronto h2{font-family:var(--f-title);font-size:44px;line-height:1;margin:8px 0 0;text-transform:uppercase}
+.pronto h2 em{font-style:normal;color:var(--red)}
+.pronto p{margin:0;font-weight:700}
+.pronto .sub{font-weight:400;max-width:320px}
+.pronto .btn{margin-top:10px;display:inline-block;padding:12px 18px;background:var(--red);color:#fff;text-decoration:none;font-weight:700;border-radius:8px}
+nav.tabs[hidden]{display:none!important}

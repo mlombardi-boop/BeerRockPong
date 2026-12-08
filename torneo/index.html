@@ -209,8 +209,21 @@
   /* reloj y cómo viene cada mesa */
 
 
+  const PREVIEW = new URLSearchParams(location.search).has('ver');
   function render() {
     if (!state) { $('#view').innerHTML = '<p class="sub" style="padding:40px 0;text-align:center">Cargando el torneo…</p>'; return; }
+    // hasta que el admin prenda "Torneo activo" no se muestra nada (con ?ver se puede previsualizar)
+    const cerrado = !state.activo && !PREVIEW;
+    document.querySelector('nav.tabs').hidden = cerrado;
+    if (cerrado) {
+      $('#sim').hidden = true;
+      $('#view').innerHTML = `<div class="pronto"><img src="/torneo/escudo.svg" alt="" width="120" height="120">
+        <h2>La tabla en vivo<br><em>arranca el viernes</em></h2>
+        <p>Viernes 11/12 · 19 hs · BABA Bar</p>
+        <p class="sub">Acá vas a ver la tabla general, los partidos de cada mesa y las copas en tiempo real.</p>
+        <a class="btn" href="/">Volver a BundesBirra</a></div>`;
+      return;
+    }
     ag = B.agenda(state);
     $('#sim').hidden = !!state.activo;
     document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
