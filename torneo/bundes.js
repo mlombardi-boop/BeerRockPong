@@ -64,7 +64,7 @@
        y esos partidos van primero en el orden de juego. */
   const SORTEO = {
     saben: [1, 10, 2, 3, 7, 9],
-    mixtos: [14], // equipo mixto: cuenta como rival varón y como rival mujer
+    mixtos: [14], // equipo mixto: neutro, no cuenta ni como varón ni como mujer
     grupos: { Keke: [1, 10], Gloria: [2, 3, 7, 9], Kikis: [12, 13], Hockey: [15, 16], NN: [5, 8] },
   };
   const amigos = id => new Set(Object.values(SORTEO.grupos).filter(g => g.includes(id)).flat().filter(x => x !== id));
@@ -153,7 +153,8 @@
       const rivals = id => rounds.flat().filter(p => p.includes(id)).map(p => (p[0] === id ? p[1] : p[0]));
       const bien = teams.every(t => {
         const rv = rivals(t.id);
-        return rv.some(x => G.get(x) !== 'm') && rv.some(x => G.get(x) !== 'v');
+        // al menos un rival varón y uno mujer (el mixto no cuenta): si te toca el mixto, los otros dos son uno de cada
+        return rv.some(x => G.get(x) === 'v') && rv.some(x => G.get(x) === 'm');
       });
       if (!bien) continue;
       const order = schedule(rounds, R);
