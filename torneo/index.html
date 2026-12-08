@@ -209,11 +209,10 @@
   /* reloj y cómo viene cada mesa */
 
 
-  const PREVIEW = new URLSearchParams(location.search).has('ver');
   function render() {
     if (!state) { $('#view').innerHTML = '<p class="sub" style="padding:40px 0;text-align:center">Cargando el torneo…</p>'; return; }
-    // hasta que el admin prenda "Torneo activo" no se muestra nada (con ?ver se puede previsualizar)
-    const cerrado = !state.activo && !PREVIEW;
+    // hasta que el admin prenda "Torneo activo" no se muestra nada
+    const cerrado = !state.activo;
     document.querySelector('nav.tabs').hidden = cerrado;
     if (cerrado) {
       $('#sim').hidden = true;
