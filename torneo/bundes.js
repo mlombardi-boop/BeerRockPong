@@ -64,6 +64,7 @@
        y esos partidos van primero en el orden de juego. */
   const SORTEO = {
     saben: [1, 10, 2, 3, 7, 9],
+    fijos: [[1, 4], [3, 5]], // cruces pedidos: Vallve vs Derudder, Iriondo (Bustos) vs Vacas (Miranda)
     mixtos: [14], // equipo mixto: neutro, no cuenta ni como varón ni como mujer
     grupos: { Keke: [1, 10], Gloria: [2, 3, 7, 9], Kikis: [12, 13], Hockey: [15, 16], NN: [5, 8] },
   };
@@ -120,10 +121,13 @@
       return arma() ? pares : null;
     };
     for (let attempt = 0; attempt < 5000; attempt++) {
-      const fijos = grupoPares();
-      if (!fijos) continue;
-      // cada cruce de grupo va a una ronda; en el Partido 1 solo si ninguno de los dos sabe
-      const rondaDe = fijos.map(([x, y]) => { const op = [0, 1, 2].filter(r => r > 0 || (!sabe(x) && !sabe(y))); return op[Math.floor(R() * op.length)]; });
+      const gp = grupoPares();
+      if (!gp) continue;
+      const fijos = [...gp, ...SORTEO.fijos];
+      // cada cruce armado va a una ronda; en el Partido 1 los de grupo solo si ninguno sabe, y los pedidos si no son dos que saben
+      const rondaDe = fijos.map(([x, y], i) => { const op = [0, 1, 2].filter(r => r > 0 || (i < gp.length ? !sabe(x) && !sabe(y) : !(sabe(x) && sabe(y)))); return op[Math.floor(R() * op.length)]; });
+      // nadie puede jugar dos de estos cruces en la misma ronda
+      if ([0, 1, 2].some(r => { const ids = fijos.filter((_, i) => rondaDe[i] === r).flat(); return new Set(ids).size !== ids.length; })) continue;
       const played = new Set(fijos.map(([x, y]) => key(x, y)));
       const rounds = [];
       // arma una ronda: pares sin repetir rival, sin otro cruce entre amigos y, en el Partido 1, los que saben contra los que no
