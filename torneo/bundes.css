@@ -401,3 +401,9 @@ section.fav{background:var(--card);border:1px solid var(--line);border-left:5px 
 .pronto .sub{font-weight:400;max-width:320px}
 .pronto .btn{margin-top:10px;display:inline-block;padding:12px 18px;background:var(--red);color:#fff;text-decoration:none;font-weight:700;border-radius:8px}
 nav.tabs[hidden]{display:none!important}
+
+/* celu: "Turno · Partido · hora" en una línea y el estado abajo */
+@media (max-width:600px){
+  .mesa .m .top{flex-wrap:wrap;justify-content:flex-start;row-gap:4px}
+  .mesa .m .top small{flex:1 0 100%}
+}
