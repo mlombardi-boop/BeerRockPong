@@ -76,7 +76,7 @@
   function vEquipos() {
     const ok = state.teams.filter(t => t.ok).length;
     let h = `<div class="title"><h2>Check de <em>equipos</em></h2><span class="counter num">${ok}/16 <small>confirmados</small></span></div>
-      <div class="bar"><i style="width:${ok / 16 * 100}%"></i></div><div class="teams">`;
+      <div class="bar"><i style="width:${ok / 16 * 100}%"></i></div>${ok ? '<div class="toolbar" style="margin:10px 0"><button class="btn ghost sm" data-act="resetok" data-confirm="Tocá de nuevo para reiniciar">Reiniciar check</button></div>' : ''}<div class="teams">`;
     state.teams.forEach(t => {
       h += `<div class="trow${t.ok ? ' okd' : ''}"><span class="n">${t.id}</span>
         ${t.ok ? `<span class="names">${name(t.id)}</span>`
@@ -320,6 +320,7 @@
     }
     if (act === 'simGeneral') { B.simulateGeneral(state); save('Fase general simulada'); }
     if (act === 'simCopas') { B.simulateCopas(state); save('Copas simuladas'); }
+    if (act === 'resetok') { state.teams.forEach(t => { t.ok = false; }); save('Check de equipos reiniciado'); }
     if (act === 'borrar') { state.fixture.forEach(m => { m.sa = null; m.sb = null; m.live = false; delete m.wo; delete m.msw; delete m.endedAt; }); state.copas = null; state.muerte = {}; save('Resultados borrados'); }
     if (act === 'salir') { B.Store.logout(); location.reload(); return; }
     render();
