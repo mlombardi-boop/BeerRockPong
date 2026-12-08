@@ -170,7 +170,7 @@
       const ms = ordered(state.fixture.filter(m => m.mesa === mesa).concat(copaMs));
       const firstDone = ms.findIndex(B.played);
       h += `<section class="mesa"><header><b>Mesa <span>${mesa}</span></b><small>${ms.length - ms.filter(B.played).length} por jugar</small></header>
-        ${ms.map((m, i) => { const l = `Partido ${m.round} · ${B.hora(m)}`; const lab = m.round ? l : copaLabel(m); return (i === firstDone ? '<div class="done-sep">Finalizados · tocá para corregir</div>' : '') + (B.played(m) ? foldLine(m, lab) : resForm(m, lab)); }).join('')}</section>`;
+        ${ms.map((m, i) => { const l = `Turno ${m.turno} · Partido ${m.round} · ${B.hora(m)}`; const lab = m.round ? l : copaLabel(m); return (i === firstDone ? '<div class="done-sep">Finalizados · tocá para corregir</div>' : '') + (B.played(m) ? foldLine(m, lab) : resForm(m, lab)); }).join('')}</section>`;
     }
     return h + '</div>';
   }
