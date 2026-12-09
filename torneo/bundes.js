@@ -18,8 +18,8 @@
     { players: ['Fresa Garoby', 'Ignacio Morandini', 'Nacho Acosta'] },
     { players: ['Fela Menendez', 'Nano Alliati', 'Teo Barclay'] },
     { players: ['Martina Zanetti', 'Mora Iwan', 'Fátima Castaño'] },
-    { players: ['Julieta Marina', 'Lucía Bertone', 'Victoria Gutierrez'] },
-    { players: ['Madeleine Fanton', 'Ariana Balbo', 'Paz Bavio'] },
+    { players: ['Ricky Marengo', 'Josemaría Tanco', 'Martín Muller'] },
+    { players: ['Martina Morello', 'Rocío Gonzalez', 'Carmela Delvitto'] }, // a confirmar
     { players: ['Francisco Macias', 'Delfina Martignone', 'Martina Barzi'] },
     { players: ['Josefina Girini', 'Clara Taiana', 'Maia Tezanos Pinto'] },
     { players: ['Paula Oberst', 'Lucrecia Ureta', 'Delfina Cicerchia'] },
@@ -68,7 +68,7 @@
     prohibidos: [[2, 14], [1, 11]], // no se cruzan: Ahuad (Molina) vs Macias (Barzi), Vallve (Guevara) vs Zanetti (Iwan)
     noTurno1: [1, 9], // llegan más tarde: Vallve, Garoby (Acosta)
     mixtos: [14], // equipo mixto: neutro, no cuenta ni como varón ni como mujer
-    grupos: { Keke: [1, 10], Gloria: [2, 3, 7, 9], Kikis: [12, 13], Hockey: [15, 16], NN: [5, 8] },
+    grupos: { Keke: [1, 10], Gloria: [2, 3, 7, 9], Hockey: [15, 16], NN: [5, 8] },
   };
   const amigos = id => new Set(Object.values(SORTEO.grupos).filter(g => g.includes(id)).flat().filter(x => x !== id));
   /* Orden de juego: 8 turnos de 3 partidos (uno por mesa), primero todo el Partido 1, después el 2 y el 3.
@@ -124,7 +124,7 @@
       };
       return arma() ? pares : null;
     };
-    for (let attempt = 0; attempt < 5000; attempt++) {
+    for (let attempt = 0; attempt < 40000; attempt++) {
       const gp = grupoPares();
       if (!gp) continue;
       const fijos = [...gp, ...SORTEO.fijos];
