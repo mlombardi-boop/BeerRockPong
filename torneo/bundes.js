@@ -19,7 +19,7 @@
     { players: ['Fela Menendez', 'Nano Alliati', 'Teo Barclay'] },
     { players: ['Martina Zanetti', 'Mora Iwan', 'Fátima Castaño'] },
     { players: ['Ricky Marengo', 'Josemaría Tanco', 'Martín Muller'] },
-    { players: ['Martina Morello', 'Rocío Gonzalez', 'Carmela Delvitto'] }, // a confirmar
+    { players: ['Martina Morello', 'Rocío Gonzalez', 'Carmela Delvitto'] },
     { players: ['Francisco Macias', 'Delfina Martignone', 'Martina Barzi'] },
     { players: ['Josefina Girini', 'Clara Taiana', 'Maia Tezanos Pinto'] },
     { players: ['Paula Oberst', 'Lucrecia Ureta', 'Delfina Cicerchia'] },
