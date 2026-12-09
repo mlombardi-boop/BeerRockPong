@@ -66,7 +66,7 @@
     saben: [1, 10, 2, 3, 7, 9],
     fijos: [[1, 4], [3, 5]], // cruces pedidos: Vallve vs Derudder, Iriondo (Bustos) vs Vacas (Miranda)
     prohibidos: [[2, 14], [1, 11]], // no se cruzan: Ahuad (Molina) vs Macias (Barzi), Vallve (Guevara) vs Zanetti (Iwan)
-    noTurno1: [1, 9], // llegan más tarde: Vallve, Garoby (Acosta)
+    desde: { 1: 2, 9: 2, 14: 3 }, // primer turno posible de cada uno: Vallve y Garoby (Acosta) desde el 2 (19:15), Macias desde el 3 (19:30)
     mixtos: [14], // equipo mixto: neutro, no cuenta ni como varón ni como mujer
     grupos: { Keke: [1, 10], Gloria: [2, 3, 7, 9], Hockey: [15, 16], NN: [5, 8] },
   };
@@ -92,7 +92,7 @@
         const [a, b] = items[r][i];
         if (r === 0 && !sabe(a) && !sabe(b) && items[0].some(([x, y], j) => !used[0][j] && j !== i && (sabe(x) || sabe(y)))) continue;
         if (cur.has(a) || cur.has(b) || prev.has(a) || prev.has(b)) continue;
-        if (t === 0 && (SORTEO.noTurno1.includes(a) || SORTEO.noTurno1.includes(b))) continue;
+        if (t + 1 < (SORTEO.desde[a] || 1) || t + 1 < (SORTEO.desde[b] || 1)) continue;
         used[r][i] = true; cur.add(a); cur.add(b); seq.push(items[r][i]);
         if (place(pos + 1)) return true;
         used[r][i] = false; cur.delete(a); cur.delete(b); seq.pop();
@@ -141,6 +141,8 @@
         for (const y of shuffle(rest.slice(), R)) {
           if (played.has(key(x, y)) || A.get(x).has(y) || prohibido(x, y)) continue;
           if (r === 0 && sabe(x) && sabe(y)) continue;
+          // el que arranca desde el turno 3 no puede tocarle uno que sabe en el Partido 1 (esos van en los turnos 1 y 2)
+          if (r === 0 && ((SORTEO.desde[x] >= 3 && sabe(y)) || (SORTEO.desde[y] >= 3 && sabe(x)))) continue;
           const sub = pairUp(rest.filter(z => z !== y), r);
           if (sub) return [[x, y], ...sub];
         }
