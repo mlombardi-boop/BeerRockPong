@@ -63,7 +63,7 @@
      · Los que saben jugar arrancan: en el Partido 1 cada uno juega contra un equipo que no sabe,
        y esos partidos van primero en el orden de juego. */
   const SORTEO = {
-    saben: [1, 10, 2, 3, 7, 9],
+    saben: [1, 10, 2, 3, 7, 9, 12, 14],
     fijos: [[1, 4], [3, 5]], // cruces pedidos: Vallve vs Derudder, Iriondo (Bustos) vs Vacas (Miranda)
     prohibidos: [[2, 14], [1, 11]], // no se cruzan: Ahuad (Molina) vs Macias (Barzi), Vallve (Guevara) vs Zanetti (Iwan)
     desde: { 1: 2, 9: 2, 14: 3 }, // primer turno posible de cada uno: Vallve y Garoby (Acosta) desde el 2 (19:15), Macias desde el 3 (19:30)
@@ -125,11 +125,13 @@
       return arma() ? pares : null;
     };
     for (let attempt = 0; attempt < 40000; attempt++) {
+      // en el Partido 1 cada uno que sabe agarra a uno que no; los que sobran pueden cruzarse entre ellos
+      const sobran = teams.length - 2 * teams.filter(t => sabe(t.id)).length;
       const gp = grupoPares();
       if (!gp) continue;
       const fijos = [...gp, ...SORTEO.fijos];
       // cada cruce armado va a una ronda; en el Partido 1 los de grupo solo si ninguno sabe, y los pedidos si no son dos que saben
-      const rondaDe = fijos.map(([x, y], i) => { const op = [0, 1, 2].filter(r => r > 0 || (i < gp.length ? !sabe(x) && !sabe(y) : !(sabe(x) && sabe(y)))); return op[Math.floor(R() * op.length)]; });
+      const rondaDe = fijos.map(([x, y], i) => { const op = [0, 1, 2].filter(r => r > 0 || (i < gp.length ? !sabe(x) && !sabe(y) && sobran >= 2 : !(sabe(x) && sabe(y)))); return op[Math.floor(R() * op.length)]; });
       // nadie puede jugar dos de estos cruces en la misma ronda
       if ([0, 1, 2].some(r => { const ids = fijos.filter((_, i) => rondaDe[i] === r).flat(); return new Set(ids).size !== ids.length; })) continue;
       const played = new Set(fijos.map(([x, y]) => key(x, y)));
