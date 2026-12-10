@@ -146,7 +146,7 @@
   function vPartidos() {
     // solapa por defecto: Todos; las otras filtran por partido o copas
     const r = ronda == null ? 'todos' : ronda;
-    let h = `<div class="title"><div><h2>Par<em>tidos</em></h2><p class="sub">Cada mesa con sus partidos en orden.</p></div></div>
+    let h = `<div class="title"><div><h2>Par<em>tidos</em></h2><p class="sub">Cada mesa con sus partidos en orden. (Horarios teóricos: los partidos duran hasta 15 minutos y pueden terminar antes.)</p></div></div>
       <div class="pills"><button data-ronda="todos" class="${r === 'todos' ? 'on' : ''}"><span>Todos</span></button>${[1, 2, 3].map(n => `<button data-ronda="${n}" class="${r === n ? 'on' : ''}"><span>Partido ${n}</span></button>`).join('')}<button data-ronda="copas" class="${r === 'copas' ? 'on' : ''}"><span>Copas</span></button></div>
       ${favs.size ? misEquipos() : ''}${msCards(B.standings(state))}<p class="hint">Deslizá para ver las otras mesas →</p><div class="lanes al">`;
     for (let mesa = 1; mesa <= B.MESAS; mesa++) {

@@ -193,9 +193,9 @@
   const rem = m => Math.max(m.sa, m.sb);
   /* estado: final (con resultado), juego (arrancado en la mesa) o prox */
   const status = m => (played(m) ? 'final' : m && m.live ? 'juego' : m && m.next ? 'sig' : 'prox');
-  /* horario de referencia: primer turno 19:00 fijo y un turno cada 15 minutos.
-     Fase general: turnos 1 a 8. Copas, en paralelo en las 3 mesas: arrancan 22:00 fijo: semi 1 22:00, semi 2 22:15 y final 22:30 (turnos 13, 14 y 15). */
-  const INICIO = 19 * 60, PASO = 15, TURNO_COPAS = 13;
+  /* horario de referencia (teórico): primer turno 19:00 fijo y un turno cada 20 minutos (el partido dura hasta 15).
+     Fase general: turnos 1 a 8 (19:00 a 21:40). Copas, en paralelo en las 3 mesas: semi 1 22:40, semi 2 23:00 y final 23:20 (turnos 12, 13 y 14). */
+  const INICIO = 19 * 60, PASO = 20, TURNO_COPAS = 12;
   const turnoDe = m => m.turno || (/-sf1$/.test(m.id) ? TURNO_COPAS : /-sf2$/.test(m.id) ? TURNO_COPAS + 1 : /-f$/.test(m.id) ? TURNO_COPAS + 2 : null);
   const hora = m => { const t = turnoDe(m); if (!t) return ''; const min = INICIO + (t - 1) * PASO; return `${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`; };
   const mesaDe = (m, c) => m.mesa || (c && c.mesa) || null;
