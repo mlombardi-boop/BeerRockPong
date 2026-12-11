@@ -76,7 +76,7 @@
   function vEquipos() {
     const ok = state.teams.filter(t => t.ok).length;
     let h = `<div class="title"><h2>Check de <em>equipos</em></h2><span class="counter num">${ok}/16 <small>confirmados</small></span></div>
-      <div class="bar"><i style="width:${ok / 16 * 100}%"></i></div><p class="sub" style="margin:8px 0 0">Cuando los dos equipos de un partido tienen OK, el primero de su mesa pasa a En juego.</p>${ok && !state.fixture.some(B.played) ? '<div class="toolbar" style="margin:10px 0"><button class="btn ghost sm" data-act="resetok" data-confirm="Tocá de nuevo para reiniciar">Reiniciar check</button></div>' : ''}<div class="teams">`;
+      <div class="bar"><i style="width:${ok / 16 * 100}%"></i></div><p class="sub" style="margin:8px 0 0">Cuando los dos equipos de un partido tienen OK, pasa a En juego. Si al que le toca le falta un equipo, se adelanta el siguiente completo de esa mesa.</p>${ok && !state.fixture.some(B.played) ? '<div class="toolbar" style="margin:10px 0"><button class="btn ghost sm" data-act="resetok" data-confirm="Tocá de nuevo para reiniciar">Reiniciar check</button></div>' : ''}<div class="teams">`;
     state.teams.forEach(t => {
       h += `<div class="trow${t.ok ? ' okd' : ''}"><span class="n">${t.id}</span>
         ${t.ok ? `<span class="names">${name(t.id)}</span>`
@@ -99,6 +99,7 @@
     return `<div class="am ${st}" data-form="${m.id}">
       <div class="top"><small>${label}</small>${badge(st)}</div>
       ${choque(m)}
+      ${m.wait && !done ? `<p class="sub" style="margin:2px 0 6px">Falta el OK de ${[m.a, m.b].filter(id => !(state.teams.find(t => t.id === id) || {}).ok).map(id => `<b>${short(id)}</b>`).join(' y ')} en Equipos.</p>` : ''}
       ${st !== 'final' ? `<label class="mesa-sel">Mesa <select data-mesa="${m.id}">${[1, 2, 3].map(n => `<option${n === B.mesaDe(m) ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
       <div class="q">1 · ¿Quién ganó?</div>
       <div class="tws">${[m.a, m.b].map(id => `<button class="tw${w === id ? ' on' : ''}" data-win="${m.id}" data-t="${id}">${short(id)}</button>`).join('')}</div>
