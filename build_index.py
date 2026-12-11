@@ -23,6 +23,10 @@ src = (here / "mockup.html").read_text()
 
 HEAD = ('<!doctype html>\n<html lang="es">\n<head>\n<meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+        '<meta name="description" content="BundesBirra: la liga argentina de beerpong. Equipos de 3, tres partidos asegurados, copas Oro, Plata y Bronce y after. Fecha 1 en BABA Bar, Olivos.">\n'
+        '<meta name="theme-color" content="#D6162E">\n'
+        '<link rel="icon" href="/torneo/escudo.svg">\n'
+        '<link rel="preload" href="/torneo/fonts/bebas-neue-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>\n'
         '<style>body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>\n')
 
 
@@ -36,6 +40,7 @@ def as_document(page):
 (here / "bundesbirra-demo.html").write_text(as_document(src))
 
 s = src
+s = s.replace('<title>BundesBirra</title>', '<title>BundesBirra · Liga argentina de beerpong</title>', 1)
 
 
 def sub(old, new, count=1):
@@ -59,7 +64,7 @@ sub('<div class="tag"><i class="live-dot" aria-hidden="true"></i>En vivo</div>',
 
 # Agenda: el fixture se publica antes de la fecha, no está en esta versión
 sub('3 partidos por equipo, en 3 mesas. Los cruces ya están sorteados en la página.',
-    '3 partidos por equipo, en 3 mesas. Los cruces se publican acá antes de la fecha.')
+    '3 partidos por equipo, en 3 mesas. Los cruces están en Torneo activo.')
 
 # Botones de inscripción al formulario
 sub('<a class="btn primary" href="#inicio" id="cta-insc">Inscribí tu equipo</a>',
@@ -173,15 +178,20 @@ s += """
 </style>
 <script>
 (async()=>{
+  const BAN='<a class="live-banner" href="/torneo/"><span><i class="live-dot" aria-hidden="true"></i>Fecha 1 en vivo · tabla, partidos y copas</span><b>Ver torneo</b></a>';
+  const ini=document.getElementById('v-inicio');
+  let pre=null;
+  try{if(localStorage.getItem('bb_activo')==='1'&&ini){ini.insertAdjacentHTML('afterbegin',BAN);pre=ini.firstElementChild}}catch(e){}
   try{
     const r=await fetch('https://fvoycopsewvurlyzniwg.supabase.co/rest/v1/torneo?id=eq.1&select=activo:state->activo',{headers:{apikey:'sb_publishable_cyMMYAmDNKS0sLFAXQu6DQ_2Ku678ia'},cache:'no-store'});
     const [x]=await r.json();
-    if(!x||x.activo!==true)return;
+    const on=!!(x&&x.activo===true);
+    try{localStorage.setItem('bb_activo',on?'1':'0')}catch(e){}
+    if(!on){if(pre)pre.remove();return}
     document.querySelectorAll('a[href="#torneo"]').forEach(a=>{a.href='/torneo/';a.removeAttribute('data-nav')});
     const nav=document.querySelector('nav.main a[href="/torneo/"]');
     if(nav&&!nav.querySelector('.live-dot'))nav.insertAdjacentHTML('afterbegin','<i class="live-dot" aria-hidden="true"></i>');
-    const ini=document.getElementById('v-inicio');
-    if(ini)ini.insertAdjacentHTML('afterbegin','<a class="live-banner" href="/torneo/"><span><i class="live-dot" aria-hidden="true"></i>Fecha 1 en vivo · tabla, partidos y copas</span><b>Ver torneo</b></a>');
+    if(ini&&!pre)ini.insertAdjacentHTML('afterbegin',BAN);
     if(location.hash==='#torneo')location.replace('/torneo/');
     addEventListener('hashchange',()=>{if(location.hash==='#torneo')location.href='/torneo/'});
   }catch(e){}
@@ -251,6 +261,7 @@ nav.main .live-dot{background:#fff;box-shadow:0 0 0 0 rgba(255,255,255,.6)}
 .rn{background:var(--orange)}
 footer.foot{background:var(--ink);color:#A79F92;border-top:4px solid var(--orange)}
 footer.foot a{color:#fff}
+footer.foot .muted{color:#A79F92}
 </style>
 """
 
