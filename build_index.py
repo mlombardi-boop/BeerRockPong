@@ -144,9 +144,20 @@ if CUPO_COMPLETO:
     sub("'After','No te quedes afuera'];", "'After','Cupo completo'];")
     sub('<span class="pill warn">Inscripciones abiertas</span>', '<span class="pill warn">Cupo completo</span>')
     sub('      <p class="lede">Vení con tu equipo a competir.', '      <div class="cupo-stamp">Cupo completo</div>\n      <p class="lede">Vení con tu equipo a competir.')
+    # Una sola mención en la portada (sello) + el dato en la ficha; sin botones repetidos
+    sub('<div class="cupo-stamp">Cupo completo</div>', '<div class="cupo-stamp">Fecha 1 · Cupo completo</div>')
+    sub('        <span class="btn lleno" aria-disabled="true">Cupo completo</span>\n        <a class="btn ghost" href="#reglamento">', '        <a class="btn ghost" href="#reglamento">')
+    sub('<dt>Inscripción</dt><dd>A confirmar</dd>', '<dt>Inscripción</dt><dd>Cerrada · 16 equipos</dd>')
+    s, k = re.subn(r'\n      <div class="cupo">\n        <div class="lbl">Fecha 1</div>.*?</span>\n      </div>', '', s, count=1, flags=re.S)
+    s, k2 = re.subn(r'\n  <div class="sec">\n    <div class="insc">.*?</div>\n  </div>\n', '\n', s, count=1, flags=re.S)
+    s, k3 = re.subn(r'<span class="btn lleno" aria-disabled="true">Cupo completo</span>(<a class="btn ghost" href="#reglamento">)', r'\1', s)
+    if (k, k2, k3) != (1, 1, 1):
+        raise SystemExit(f"Limpieza de cupo: {k},{k2},{k3}")
+    sub("'After','Cupo completo'];", "'After','16 equipos'];")
     s += """
 <style>
 .btn.lleno{background:#2A2A2A;color:#fff;cursor:default;opacity:.85}
+@media (min-width:821px){.next-card{grid-template-columns:auto 1fr}}
 .btn.lleno:hover{background:#2A2A2A}
 .cupo-stamp{display:inline-block;margin:6px 0 10px;padding:6px 14px;border:3px solid var(--orange);color:var(--orange);border-radius:8px;font-family:var(--f-display);font-size:clamp(22px,6vw,34px);line-height:1;letter-spacing:.04em;text-transform:uppercase;transform:rotate(-3deg)}
 </style>

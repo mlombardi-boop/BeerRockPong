@@ -386,10 +386,9 @@ table.st tr.flash td{animation:flash 1.6s ease-out}
     <div>
       <div class="eyebrow">La Bundes · Liga Argentina de Beerpong</div>
       <h1>Bundes<span class="r">Birra</span></h1>
-      <div class="cupo-stamp">Cupo completo</div>
+      <div class="cupo-stamp">Fecha 1 · Cupo completo</div>
       <p class="lede">Vení con tu equipo a competir. 3 partidos y after asegurados. No se suspende por lluvia.</p>
       <div class="cta">
-        <span class="btn lleno" aria-disabled="true">Cupo completo</span>
         <a class="btn ghost" href="#reglamento">Ver reglamento</a>
       </div>
     </div>
@@ -403,14 +402,9 @@ table.st tr.flash td{animation:flash 1.6s ease-out}
         <dt>Sede</dt><dd>BABA Bar</dd>
         <dt>Dirección</dt><dd><a href="https://www.google.com/maps/search/?api=1&amp;query=Av.+del+Libertador+2629,+Olivos" target="_blank" rel="noopener">Av. del Libertador 2629, Olivos</a></dd>
         <dt>Formato</dt><dd>Equipos de 3</dd>
-        <dt>Inscripción</dt><dd>A confirmar</dd>
+        <dt>Inscripción</dt><dd>Cerrada · 16 equipos</dd>
         <dt>Después</dt><dd>After</dd>
       </dl>
-      <div class="cupo">
-        <div class="lbl">Fecha 1</div>
-        <div class="cupo-big">Cupo completo</div>
-        <span class="btn lleno" aria-disabled="true" style="justify-content:center;margin-top:6px">Cupo completo</span>
-      </div>
   </aside>
 
   <div class="stats">
@@ -420,13 +414,6 @@ table.st tr.flash td{animation:flash 1.6s ease-out}
     <div><b class="num">3</b><span>Copas en juego</span></div>
   </div>
 
-  <div class="sec">
-    <div class="insc">
-      <div><div class="lbl">Inscripción</div><div class="val">A confirmar</div></div>
-      <p>3 partidos garantizados y una cheeseburger por jugador.</p>
-      <span class="btn lleno" aria-disabled="true">Cupo completo</span>
-    </div>
-  </div>
 
   <div class="sec">
     <div class="sec-head"><h2>Cómo se juega la noche</h2></div>
@@ -466,7 +453,7 @@ table.st tr.flash td{animation:flash 1.6s ease-out}
   <div class="op" style="margin-top:18px;max-width:720px">
     <b>Arranca el viernes 11/12 a las 19 hs</b>
     <p class="muted" style="margin:0">Esa noche vas a ver acá, en vivo, la tabla general, los partidos de cada mesa, las llaves de las copas Oro, Plata y Bronce, y todos los equipos.</p>
-    <div class="cta" style="margin-top:8px"><span class="btn lleno" aria-disabled="true">Cupo completo</span><a class="btn ghost" href="#reglamento">Ver reglamento</a></div>
+    <div class="cta" style="margin-top:8px"><a class="btn ghost" href="#reglamento">Ver reglamento</a></div>
   </div>
 </section>
 
@@ -884,7 +871,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{if(e.target.id==='q'){UI.q=e.target.value;const pos=e.target.selectionStart;renderTorneo();const q=$('#q');q.focus();q.setSelectionRange(pos,pos)}});
 
 $('#copa-strip').innerHTML=COPAS.map(c=>`<div class="copa-tile" style="--c:${c.c}"><b>${c.name}</b><span>${['Para los de arriba de la tabla','Para el pelotón del medio','Para los que vienen atrás'][COPAS.indexOf(c)]}</span></div>`).join('');
-const INFO=['Viernes 11/12','BABA Bar','19 hs','3 partidos asegurados','No se suspende por lluvia','After','Cupo completo'];
+const INFO=['Viernes 11/12','BABA Bar','19 hs','3 partidos asegurados','No se suspende por lluvia','After','16 equipos'];
 $('#ticker').innerHTML=INFO.concat(INFO).map(x=>`<span><b>${esc(x)}</b></span>`).join('');
 $('#eds').innerHTML=`<div class="edcard"><div class="big">#1</div><div><div class="status-line" style="margin:0 0 6px"><span class="pill warn">Cupo completo</span><span class="pill">Equipos de 3</span></div><h3>Fecha inaugural</h3><p class="muted" style="margin:4px 0 0">BABA Bar · Viernes 11 de diciembre · 19 hs</p></div></div>`;
 route();
@@ -916,6 +903,7 @@ const sc=document.createElement('script');sc.src='https://open.spotify.com/embed
 
 <style>
 .btn.lleno{background:#2A2A2A;color:#fff;cursor:default;opacity:.85}
+@media (min-width:821px){.next-card{grid-template-columns:auto 1fr}}
 .btn.lleno:hover{background:#2A2A2A}
 .cupo-stamp{display:inline-block;margin:6px 0 10px;padding:6px 14px;border:3px solid var(--orange);color:var(--orange);border-radius:8px;font-family:var(--f-display);font-size:clamp(22px,6vw,34px);line-height:1;letter-spacing:.04em;text-transform:uppercase;transform:rotate(-3deg)}
 </style>
