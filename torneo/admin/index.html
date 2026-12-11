@@ -210,8 +210,10 @@
         <p>${on ? 'La web muestra "Torneo activo" en vivo y lleva a la tabla y los partidos. Se sacó el cartel de simulación.' : 'Apagado, la web muestra la pantalla previa y esta página tiene el cartel de simulación. Prendelo el día del torneo.'}</p>
         <div class="toolbar"><button class="btn ${on ? 'ghost' : 'red'}" data-act="activo" data-confirm="Tocá de nuevo para ${on ? 'apagar' : 'prender'}">${on ? 'Apagar' : 'Prender'} torneo activo</button></div></section>
       <section class="panel"><b class="h">Fixture</b>
-        <p>Sortea los 24 partidos de la fase general maximizando los cruces mujeres contra varones. Borra los resultados cargados y las copas.</p>
-        <div class="toolbar"><button class="btn red" data-act="sortear" data-confirm="Tocá de nuevo para sortear">Sortear fixture</button></div></section>
+        ${state.fixture.some(B.played) || B.copaMatches(state).some(B.played)
+          ? `<p>Ya hay resultados cargados: el sorteo queda bloqueado para no borrar la fecha por error.${on ? ' Si de verdad hay que re-sortear, apagá Torneo activo y borrá los resultados en Simulación.' : ' Para re-sortear, primero borrá los resultados en Simulación.'}</p>`
+          : `<p>Sortea los 24 partidos de la fase general maximizando los cruces mujeres contra varones. Borra los resultados cargados y las copas.</p>
+        <div class="toolbar"><button class="btn red" data-act="sortear" data-confirm="Tocá de nuevo para sortear">Sortear fixture</button></div>`}</section>
       ${on ? '' : `<section class="panel"><b class="h">Simulación</b>
         <p>Para probar antes del torneo. Carga resultados al azar en los partidos que falten.</p>
         <div class="toolbar"><button class="btn" data-act="simGeneral">Simular fase general</button><button class="btn" data-act="simCopas">Simular copas</button>
@@ -235,7 +237,13 @@
     const pub = tab === 'publica';
     $('#pubWrap').hidden = !pub; $('#view').hidden = pub;
     if (pub) { if (!$('#pub').src) $('#pub').src = '/torneo/'; return; }
+    // al redibujar (llegan cambios de otros celulares cada pocos segundos) se mantiene
+    // el carril que estabas mirando y los finalizados que abriste para corregir
+    const sx = [...document.querySelectorAll('#view .lanes, #view .pills')].map(el => el.scrollLeft);
+    const open = [...document.querySelectorAll('#view details.fold[open] [data-form]')].map(el => el.dataset.form);
     $('#view').innerHTML = { equipos: vEquipos, general: vGeneral, copas: vCopas, ajustes: vAjustes }[tab]();
+    document.querySelectorAll('#view .lanes, #view .pills').forEach((el, i) => { if (sx[i]) el.scrollLeft = sx[i]; });
+    open.forEach(id => { const f = document.querySelector(`#view details.fold [data-form="${id}"]`); if (f) f.closest('details').open = true; });
   }
 
   // confirmación con doble toque
