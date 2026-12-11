@@ -201,9 +201,8 @@
   const mesaDe = (m, c) => m.mesa || (c && c.mesa) || null;
 
   /* ---------- agenda en vivo ----------
-     En juego automático: en cada mesa pasa a "En juego" el partido que le toca cuando sus dos equipos tienen el OK
-     del admin. Si a ese le falta un equipo, se adelanta el siguiente de la mesa que esté completo y el resto corre
-     un turno (los horarios teóricos de la mesa se mantienen; cambia qué partido va en cada uno).
+     En juego automático: en cada mesa, el primer partido sin resultado pasa a "En juego" cuando sus dos equipos
+     tienen el check del admin; hasta entonces queda como "Siguiente". El que viene después, "Siguiente".
      Hora estimada: cada mesa arrastra su atraso. Se mide con la hora en que se cargó cada resultado (endedAt). */
   const EVENTO = new Date('2026-12-11T19:00:00-03:00').getTime();
   const MIN = 60000;
@@ -218,42 +217,24 @@
     const okT = id => { const t = state.teams.find(x => x.id === id); return !!(t && t.ok); };
     const sched = m => base + ((turnoDe(m) || 1) - 1) * PASO * MIN;
     const mesas = {};
-    const prev = new Set(all.filter(([m]) => m.live).map(([m]) => m.id)); // lo que ya estaba en juego no se corta
-    all.forEach(([m]) => { m.live = false; m.next = false; m.est = null; m.wait = false; });
-    // cola de cada mesa (orden teórico) y los horarios teóricos de sus turnos libres
-    const Q = {};
+    all.forEach(([m]) => { m.live = false; m.next = false; m.est = null; });
     for (let mesa = 1; mesa <= MESAS; mesa++) {
       const q = all.filter(([m, c]) => mesaDe(m, c) === mesa).map(([m]) => m)
         .sort((x, y) => (turnoDe(x) || 0) - (turnoDe(y) || 0));
-      Q[mesa] = { q, pend: q.filter(m => !played(m) && m.a != null && m.b != null) };
-    }
-    /* quién está en juego en cada mesa (un equipo no puede estar en dos mesas a la vez):
-       1) el que ya estaba en juego; 2) el que le toca, si sus dos equipos tienen OK;
-       3) si al que le toca le falta un equipo, se adelanta el primero de la mesa que esté completo */
-    const busy = new Set(), live = {};
-    const listo = m => okT(m.a) && okT(m.b) && !busy.has(m.a) && !busy.has(m.b);
-    const poner = (mesa, m) => { live[mesa] = m; busy.add(m.a); busy.add(m.b); };
-    for (let mesa = 1; mesa <= MESAS; mesa++) { const m = Q[mesa].pend.find(x => prev.has(x.id)); if (m && listo(m)) poner(mesa, m); }
-    for (let mesa = 1; mesa <= MESAS; mesa++) { const m = Q[mesa].pend[0]; if (!live[mesa] && m && listo(m)) poner(mesa, m); }
-    for (let mesa = 1; mesa <= MESAS; mesa++) { if (live[mesa]) continue; const m = Q[mesa].pend.find(listo); if (m) poner(mesa, m); }
-    for (let mesa = 1; mesa <= MESAS; mesa++) {
-      const { q } = Q[mesa];
-      const slots = Q[mesa].pend.map(sched); // los turnos se mantienen; si se adelanta un partido, los demás corren un lugar
-      const pend = live[mesa] ? [live[mesa], ...Q[mesa].pend.filter(m => m !== live[mesa])] : Q[mesa].pend;
-      const done = q.filter(played);
+      const done = q.filter(played), pend = q.filter(m => !played(m) && m.a != null && m.b != null);
       const lastEnd = Math.max(0, ...done.map(m => m.endedAt || 0));
       let atraso = 0, cursor = null;
       pend.forEach((m, i) => {
         if (i === 0) {
-          const ini = real && lastEnd ? Math.max(slots[0], lastEnd) : slots[0];
+          const ini = real && lastEnd ? Math.max(sched(m), lastEnd) : sched(m);
           m.est = ini;
-          if (real) atraso = Math.max(0, Math.round((Math.max(ini, now - PASO * MIN) - slots[0]) / MIN));
+          if (real) atraso = Math.max(0, Math.round((Math.max(ini, now - PASO * MIN) - sched(m)) / MIN));
           cursor = real ? Math.max(ini + PASO * MIN, now) : ini + PASO * MIN;
-        } else { m.est = Math.max(slots[i], cursor); cursor = m.est + PASO * MIN; }
-        m.estReal = real || !!live[mesa] && live[mesa] !== Q[mesa].pend[0];
-        if (!(okT(m.a) && okT(m.b))) m.wait = true; // falta el OK de algún equipo
+        } else { m.est = Math.max(sched(m), cursor); cursor = m.est + PASO * MIN; }
+        m.estReal = real;
+        if (i === 0) { if (okT(m.a) && okT(m.b)) m.live = true; else m.next = true; }
+        if (i === 1 && pend[0].live) m.next = true;
       });
-      if (live[mesa]) { live[mesa].live = true; if (pend[1]) pend[1].next = true; } else if (pend[0]) pend[0].next = true;
       mesas[mesa] = { atraso, real, actual: pend[0] || null, siguiente: pend[1] || null, terminada: !pend.length && q.length > 0 };
     }
     // el torneo arrancó con el primer partido en juego o el primer resultado cargado
