@@ -99,7 +99,6 @@
     return `<div class="am ${st}" data-form="${m.id}">
       <div class="top"><small>${label}</small>${badge(st)}</div>
       ${choque(m)}
-      ${!done && ag && ag.mesas[B.mesaDe(m)] && ag.mesas[B.mesaDe(m)].actual === m && !m.live ? `<p class="sub" style="margin:2px 0 6px">Falta el OK de ${[m.a, m.b].filter(id => !(state.teams.find(t => t.id === id) || {}).ok).map(id => `<b>${short(id)}</b>`).join(' y ')} en Equipos.</p>` : ''}
       ${st !== 'final' ? `<label class="mesa-sel">Mesa <select data-mesa="${m.id}">${[1, 2, 3].map(n => `<option${n === B.mesaDe(m) ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}
       <div class="q">1 · ¿Quién ganó?</div>
       <div class="tws">${[m.a, m.b].map(id => `<button class="tw${w === id ? ' on' : ''}" data-win="${m.id}" data-t="${id}">${short(id)}</button>`).join('')}</div>
