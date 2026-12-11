@@ -201,7 +201,8 @@
   const mesaDe = (m, c) => m.mesa || (c && c.mesa) || null;
 
   /* ---------- agenda en vivo ----------
-     En juego automático: en cada mesa, el primer partido sin resultado está "En juego" y el que sigue, "Siguiente".
+     En juego automático: en cada mesa, el primer partido sin resultado pasa a "En juego" cuando sus dos equipos
+     tienen el check del admin; hasta entonces queda como "Siguiente". El que viene después, "Siguiente".
      Hora estimada: cada mesa arrastra su atraso. Se mide con la hora en que se cargó cada resultado (endedAt). */
   const EVENTO = new Date('2026-12-11T19:00:00-03:00').getTime();
   const MIN = 60000;
@@ -213,8 +214,7 @@
     let base = EVENTO;
     if (ends.length) { const d = new Date(Math.min(...ends)); d.setHours(19, 0, 0, 0); base = d.getTime(); }
     const real = ends.length > 0;
-    // lo en vivo (en juego, siguiente, atraso) corre recién cuando empieza el torneo
-    const started = real || now >= base;
+    const okT = id => { const t = state.teams.find(x => x.id === id); return !!(t && t.ok); };
     const sched = m => base + ((turnoDe(m) || 1) - 1) * PASO * MIN;
     const mesas = {};
     all.forEach(([m]) => { m.live = false; m.next = false; m.est = null; });
@@ -232,11 +232,13 @@
           cursor = real ? Math.max(ini + PASO * MIN, now) : ini + PASO * MIN;
         } else { m.est = Math.max(sched(m), cursor); cursor = m.est + PASO * MIN; }
         m.estReal = real;
-        if (started && i === 0) m.live = true;
-        if (started && i === 1) m.next = true;
+        if (i === 0) { if (okT(m.a) && okT(m.b)) m.live = true; else m.next = true; }
+        if (i === 1 && pend[0].live) m.next = true;
       });
       mesas[mesa] = { atraso, real, actual: pend[0] || null, siguiente: pend[1] || null, terminada: !pend.length && q.length > 0 };
     }
+    // el torneo arrancó con el primer partido en juego o el primer resultado cargado
+    const started = real || all.some(([m]) => m.live);
     return { mesas, real, started, now };
   }
   // hora estimada solo cuando ya hay resultados cargados con hora; si no, vale el horario fijo
@@ -492,7 +494,7 @@
     const rows = [1, 2, 3].map(n => {
       const x = ag.mesas[n];
       if (x.terminada) return `<div class="ah-r"><b>M${n}</b><span class="ah-m"><span class="ah-l">Mesa terminada</span></span></div>`;
-      const first = ag.started ? 'Ahora' : `Arranca ${hora(x.actual || {})}`;
+      const first = x.actual && x.actual.live ? 'Ahora' : `Arranca ${hora(x.actual || {})}`;
       return `<div class="ah-r"><b>M${n}</b><span class="ah-m"><span class="ah-l">${first}</span> ${vs(x.actual)}${x.siguiente ? `<br><span class="ah-l">Sigue ${horaEst(x.siguiente)}</span> ${vs(x.siguiente)}` : ''}</span></div>`;
     }).join('');
     const head = ag.started ? `<span class="hh num">${fmt(ag.now)}</span>` : '<span class="hh">Vie 11/12 · 19:00</span>';
