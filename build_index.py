@@ -178,5 +178,70 @@ s += """
 </script>
 """
 
+# Piel "La Bundes": la misma estética que /torneo (crema, rojo y negro, Bebas Neue, cabecera en diagonal).
+# Es una capa aparte al final: con PIEL_BUNDES = False la web vuelve a verse como antes.
+PIEL_BUNDES = True
+if PIEL_BUNDES:
+    s += """
+<style>
+@font-face{font-family:"Bebas Neue";font-weight:400;font-display:swap;src:url(/torneo/fonts/bebas-neue-latin-400-normal.woff2) format("woff2")}
+:root{
+  --night:#F4EFE6; --court:#FFFDF8; --court-2:#EAE2D3; --line:#DED4C3;
+  --sky:#121212; --sky-soft:rgba(18,18,18,.07); --orange:#D6162E; --orange-soft:#FCE6E9;
+  --ink:#121212; --muted:#6F675B; --live:#D6162E;
+  --f-display:"Bebas Neue","Oswald","Arial Narrow",sans-serif;
+}
+body{background:var(--night)}
+h1,h2,h3{letter-spacing:.015em;line-height:.88}
+h2{font-size:clamp(40px,6vw,56px)}
+h3{font-size:26px}
+.eyebrow{color:var(--orange);font-weight:700}
+
+/* cabecera roja con diagonal negra, como el torneo */
+header.top{background:var(--orange);border-bottom:0;backdrop-filter:none;overflow:hidden}
+header.top::before{content:"";position:absolute;right:-60px;top:0;height:100%;width:44%;background:var(--ink);transform:skewX(-18deg);transform-origin:bottom;pointer-events:none}
+header.top .top-row{position:relative;z-index:1}
+.brand b{font-family:var(--f-display);font-size:38px;color:#fff;letter-spacing:.02em}
+.brand b span{color:var(--ink)}
+.avatar{background:#fff;border-radius:6px;padding:3px;height:42px}
+nav.main a{font-family:var(--f-display);font-weight:400;font-size:21px;letter-spacing:.05em;color:rgba(255,255,255,.72);border-radius:0;padding:8px 12px 5px;border-bottom:4px solid transparent}
+nav.main a:hover{color:#fff}
+nav.main a.on{background:transparent;color:#fff;border-bottom-color:#fff}
+nav.main .live-dot{background:#fff;box-shadow:0 0 0 0 rgba(255,255,255,.6)}
+@media (max-width:640px){.brand b{font-size:32px}nav.main a{font-size:19px;padding-inline:10px}}
+.ticker{background:var(--ink)}
+.ticker .tag{background:var(--orange)}
+
+/* botones y etiquetas */
+.btn{font-family:var(--f-display);font-weight:400;font-size:22px;letter-spacing:.05em;border-radius:4px;padding:11px 18px 8px}
+.btn.primary{background:var(--orange)} .btn.primary:hover{background:#A80F23}
+.btn.ghost{color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.pill{border-radius:0;transform:skewX(-12deg);background:var(--ink);color:#fff;border:0}
+.pill.warn,.pill.live{background:var(--orange);color:#fff;border:0}
+.live-banner{background:var(--ink);border-radius:8px;border-left:6px solid var(--orange)}
+.live-banner b{background:var(--orange);color:#fff;font-family:var(--f-display);font-weight:400;font-size:20px;letter-spacing:.04em;border-radius:4px}
+.cupo-stamp{border-color:var(--orange);color:var(--orange);font-size:clamp(28px,7vw,42px);padding:6px 14px 3px}
+
+/* tarjetas: fondo papel y filete rojo a la izquierda */
+.next-card,.step,.copa-tile,.score-ex div,.edcard,.rules,.insc,.tcard,.op{background:var(--court);border-color:var(--line)}
+.step,.score-ex div{border-left:5px solid var(--orange)}
+.next-card .ed,.edcard .big{color:var(--orange)}
+.stats{background:var(--ink);border:0}
+.stats div{border-color:#2E2E2E}
+.stats b{color:#fff;font-size:54px}
+.stats span{color:#A79F92}
+.copa-tile b,.copa-pick button,.edcard .champs small{font-size:24px;letter-spacing:.04em}
+.tl::before{border-color:var(--orange)}
+.tl time{color:var(--orange);font-family:var(--f-display);font-weight:400;font-size:26px;letter-spacing:.03em}
+.tl b{font-family:var(--f-display);font-weight:400;font-size:24px;letter-spacing:.04em}
+.slogan{color:var(--ink)}
+.rule h3{color:var(--ink)}
+.rule.imp{background:var(--orange-soft)}
+.rn{background:var(--orange)}
+footer.foot{background:var(--ink);color:#A79F92;border-top:4px solid var(--orange)}
+footer.foot a{color:#fff}
+</style>
+"""
+
 (here / "index.html").write_text(as_document(s))
 print("index.html y bundesbirra-demo.html listos")
