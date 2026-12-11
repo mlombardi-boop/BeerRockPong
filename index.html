@@ -389,7 +389,7 @@ table.st tr.flash td{animation:flash 1.6s ease-out}
       <div class="cupo-stamp">Cupo completo</div>
       <p class="lede">Vení con tu equipo a competir. 3 partidos y after asegurados. No se suspende por lluvia.</p>
       <div class="cta">
-        <a class="btn espera" href="https://docs.google.com/forms/d/e/1FAIpQLSe2-UFo3NuBwShoPakJW8BhoWTfUJuiqe88d8PO619on25b4Q/viewform" target="_blank" rel="noopener">Lista de espera</a>
+        <span class="btn lleno" aria-disabled="true">Cupo completo</span>
         <a class="btn ghost" href="#reglamento">Ver reglamento</a>
       </div>
     </div>
@@ -409,7 +409,7 @@ table.st tr.flash td{animation:flash 1.6s ease-out}
       <div class="cupo">
         <div class="lbl">Fecha 1</div>
         <div class="cupo-big">Cupo completo</div>
-        <a class="btn espera" href="https://docs.google.com/forms/d/e/1FAIpQLSe2-UFo3NuBwShoPakJW8BhoWTfUJuiqe88d8PO619on25b4Q/viewform" target="_blank" rel="noopener" style="justify-content:center;margin-top:6px">Lista de espera</a>
+        <span class="btn lleno" aria-disabled="true" style="justify-content:center;margin-top:6px">Cupo completo</span>
       </div>
   </aside>
 
@@ -424,7 +424,7 @@ table.st tr.flash td{animation:flash 1.6s ease-out}
     <div class="insc">
       <div><div class="lbl">Inscripción</div><div class="val">A confirmar</div></div>
       <p>3 partidos garantizados y una cheeseburger por jugador.</p>
-      <a class="btn espera" href="https://docs.google.com/forms/d/e/1FAIpQLSe2-UFo3NuBwShoPakJW8BhoWTfUJuiqe88d8PO619on25b4Q/viewform" target="_blank" rel="noopener">Lista de espera</a>
+      <span class="btn lleno" aria-disabled="true">Cupo completo</span>
     </div>
   </div>
 
@@ -466,7 +466,7 @@ table.st tr.flash td{animation:flash 1.6s ease-out}
   <div class="op" style="margin-top:18px;max-width:720px">
     <b>Arranca el viernes 11/12 a las 19 hs</b>
     <p class="muted" style="margin:0">Esa noche vas a ver acá, en vivo, la tabla general, los partidos de cada mesa, las llaves de las copas Oro, Plata y Bronce, y todos los equipos.</p>
-    <div class="cta" style="margin-top:8px"><a class="btn espera" href="https://docs.google.com/forms/d/e/1FAIpQLSe2-UFo3NuBwShoPakJW8BhoWTfUJuiqe88d8PO619on25b4Q/viewform" target="_blank" rel="noopener">Lista de espera</a><a class="btn ghost" href="#reglamento">Ver reglamento</a></div>
+    <div class="cta" style="margin-top:8px"><span class="btn lleno" aria-disabled="true">Cupo completo</span><a class="btn ghost" href="#reglamento">Ver reglamento</a></div>
   </div>
 </section>
 
@@ -915,8 +915,8 @@ const sc=document.createElement('script');sc.src='https://open.spotify.com/embed
 </script>
 
 <style>
-.btn.espera{background:#6CACE4;color:#0B1F33}
-.btn.espera:hover{background:#4F97D6}
+.btn.lleno{background:#2A2A2A;color:#fff;cursor:default;opacity:.85}
+.btn.lleno:hover{background:#2A2A2A}
 .cupo-stamp{display:inline-block;margin:6px 0 10px;padding:6px 14px;border:3px solid var(--orange);color:var(--orange);border-radius:8px;font-family:var(--f-display);font-size:clamp(22px,6vw,34px);line-height:1;letter-spacing:.04em;text-transform:uppercase;transform:rotate(-3deg)}
 </style>
 

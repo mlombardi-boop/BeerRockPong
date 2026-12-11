@@ -132,11 +132,11 @@ const sc=document.createElement('script');sc.src='https://open.spotify.com/embed
 </script>
 '''
 
-# Cupo completo: los botones de inscripción pasan a "Lista de espera" (celeste) y se avisa en la portada
+# Cupo completo: los botones de inscripción pasan a "Cupo completo" (sin link) y se avisa en la portada
 CUPO_COMPLETO = True
 if CUPO_COMPLETO:
     s, n = re.subn(r'<a class="btn primary" ' + re.escape(form) + r'([^>]*)>(?:Inscribí tu equipo|Inscribirme)</a>',
-                   lambda m: f'<a class="btn espera" {form}{m.group(1)}>Lista de espera</a>', s)
+                   lambda m: '<span class="btn lleno" aria-disabled="true"' + ''.join(re.findall(r' style="[^"]*"', m.group(1))) + '>Cupo completo</span>', s)
     if n != 4:
         raise SystemExit(f"Esperaba 4 botones de inscripción y encontré {n}")
     sub('        <div class="lbl">Preinscripción</div>\n        <div class="cupo-big">No te quedes afuera</div>',
@@ -146,8 +146,8 @@ if CUPO_COMPLETO:
     sub('      <p class="lede">Vení con tu equipo a competir.', '      <div class="cupo-stamp">Cupo completo</div>\n      <p class="lede">Vení con tu equipo a competir.')
     s += """
 <style>
-.btn.espera{background:#6CACE4;color:#0B1F33}
-.btn.espera:hover{background:#4F97D6}
+.btn.lleno{background:#2A2A2A;color:#fff;cursor:default;opacity:.85}
+.btn.lleno:hover{background:#2A2A2A}
 .cupo-stamp{display:inline-block;margin:6px 0 10px;padding:6px 14px;border:3px solid var(--orange);color:var(--orange);border-radius:8px;font-family:var(--f-display);font-size:clamp(22px,6vw,34px);line-height:1;letter-spacing:.04em;text-transform:uppercase;transform:rotate(-3deg)}
 </style>
 """
