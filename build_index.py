@@ -403,11 +403,11 @@ a = doc.index('  <a class="bares-strip"'); b = doc.index('</a>', a) + len('</a>'
 strip = doc[a:b]; doc = doc[:a] + doc[b:]
 g = doc.index('  <section class="f1-fin prox"')
 doc = doc[:g] + strip + '\n' + doc[g:]
-# DJ oficial: The Company M&M, después de la galería
+# DJ oficial: M&M, después de la galería
 g = doc.index('  <div class="sec galeria">'); ge = doc.index('</div>\n  </div>', g) + len('</div>\n  </div>')
 doc = doc[:ge] + '\n  <section class="dj" aria-label="DJ oficial">\n'\
-    '    <video src="/fotos/dj-mm.mp4" poster="/fotos/dj-mm.jpg" autoplay muted loop playsinline aria-label="The Company M&amp;M"></video>\n'\
-    '    <div><div class="eyebrow">DJ oficial de La Bundes</div><h2>The Company <span>M&amp;M</span></h2>'\
+    '    <video src="/fotos/dj-mm.mp4" poster="/fotos/dj-mm.jpg" autoplay muted loop playsinline aria-label="DJ M&amp;M"></video>\n'\
+    '    <div><div class="eyebrow">DJ oficial de La Bundes</div><h2><span>M&amp;M</span></h2>'\
     '<p>La música de cada fecha, de la previa a la premiación.</p></div>\n  </section>' + doc[ge:]
 rep1('.f1-fin .cta{display:flex;flex-wrap:wrap;gap:10px}', '.f1-fin .cta{display:flex;flex-wrap:wrap;gap:10px}\n'
      '.dj{display:grid;grid-template-columns:220px 1fr;gap:28px;align-items:center;margin:30px 0 8px;padding:20px;border-radius:12px;background:#2B2B2B;color:#fff}\n'
