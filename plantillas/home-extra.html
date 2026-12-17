@@ -1,4 +1,12 @@
 <script>
+/* DJ: se ve el logo fijo; el video aparece solo si el celular lo reproduce de verdad (sin botón de play ni cuadro negro) */
+(()=>{const box=document.querySelector('.dj-media');if(!box)return;const v=box.querySelector('video');
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const start=()=>{if(v.src)return;v.src=v.dataset.src;const pr=v.play();if(pr&&pr.then)pr.then(()=>box.classList.add('play')).catch(()=>{v.removeAttribute('src');v.load()})};
+  if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();start()}},{rootMargin:'200px'});io.observe(box)}else start();
+})();
+</script>
+<script>
 /* Fotos: al tocar una se agranda en la misma página; flechas o deslizar para pasar, Esc o tocar afuera para cerrar */
 (()=>{
   const SEL='.gal a, .ed-fotos img, .f1-fin .f1-foto';

@@ -408,14 +408,14 @@ doc = doc[:g] + strip + '\n' + doc[g:]
 # DJ oficial: M&M, después de la galería
 g = doc.index('  <div class="sec galeria">'); ge = doc.index('</div>\n  </div>', g) + len('</div>\n  </div>')
 doc = doc[:ge] + '\n  <section class="dj" aria-label="DJ oficial">\n'\
-    '    <video src="/fotos/dj-mm.mp4" poster="/fotos/dj-mm.jpg" autoplay muted loop playsinline aria-label="DJ M&amp;M"></video>\n'\
+    '    <div class="dj-media"><img src="/fotos/dj-mm.jpg" alt="DJ M&amp;M" width="480" height="480" loading="lazy"><video muted loop playsinline preload="none" data-src="/fotos/dj-mm.mp4" aria-hidden="true"></video></div>\n'\
     '    <div><div class="eyebrow">DJ oficial de La Bundes</div><h2><span>M&amp;M</span></h2>'\
     '<p>La música de cada fecha.</p></div>\n  </section>' + doc[ge:]
 rep1('.f1-fin .cta{display:flex;flex-wrap:wrap;gap:10px}', '.f1-fin .cta{display:flex;flex-wrap:wrap;gap:10px}\n'
-     '.dj{display:grid;grid-template-columns:220px 1fr;gap:28px;align-items:center;margin:30px 0 8px;padding:20px;border-radius:12px;background:#2B2B2B;color:#fff}\n'
-     '.dj video{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#2B2B2B}\n'
+     '.dj{display:grid;grid-template-columns:220px 1fr;gap:28px;align-items:center;margin:30px 0 8px;padding:20px;border-radius:12px;background:#252525;color:#fff}\n'
+     '.dj-media{position:relative;width:100%;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#252525}\n.dj-media img,.dj-media video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}\n.dj-media video{opacity:0;transition:opacity .4s}\n.dj-media.play video{opacity:1}\n'
      '.dj .eyebrow{color:var(--orange)}\n.dj h2{color:#fff;margin:4px 0 8px}\n.dj h2 span{color:#fff}\n.dj p{margin:0;color:#CFC7BA}\n'
-     '@media (max-width:640px){.dj{grid-template-columns:1fr}.dj video{max-width:260px}}')
+     '@media (max-width:640px){.dj{grid-template-columns:1fr;justify-items:center;text-align:center;gap:16px;padding:24px 18px}.dj-media{max-width:200px}}')
 rep1('.f1-fin .cta{display:flex;flex-wrap:wrap;gap:10px}', '.f1-fin .cta{display:flex;flex-wrap:wrap;gap:10px}\n.f1-fin+.f1-fin,.bares-strip+.f1-fin{margin-top:16px}\n.hero+.bares-strip{margin-top:28px}\n.f1-fin.prox{border-left-color:var(--orange)}')
 
 (here / "index.html").write_text(doc)

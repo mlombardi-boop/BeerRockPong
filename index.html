@@ -427,7 +427,7 @@ table.st tr.flash td{animation:flash 1.6s ease-out}
     <div class="gal"><a href="/fotos/f1-tiro.jpg" target="_blank" rel="noopener"><img src="/fotos/f1-tiro.jpg" alt="Tiro en la Fecha 1" loading="lazy"></a><a href="/fotos/f1-festejo.jpg" target="_blank" rel="noopener"><img src="/fotos/f1-festejo.jpg" alt="Festejo de campeones" loading="lazy"></a><a href="/fotos/f1-mesa.jpg" target="_blank" rel="noopener"><img src="/fotos/f1-mesa.jpg" alt="Partido en la mesa 3" loading="lazy"></a><a href="/fotos/f1-copa.jpg" target="_blank" rel="noopener"><img src="/fotos/f1-copa.jpg" alt="Campeón con la copa" loading="lazy"></a><a href="/fotos/f1-risas.jpg" target="_blank" rel="noopener"><img src="/fotos/f1-risas.jpg" alt="Jugadoras en la Fecha 1" loading="lazy"></a><a href="/fotos/f1-tiran.jpg" target="_blank" rel="noopener"><img src="/fotos/f1-tiran.jpg" alt="Equipo tirando" loading="lazy"></a><a href="/fotos/f1-grupo.jpg" target="_blank" rel="noopener"><img src="/fotos/f1-grupo.jpg" alt="Grupo en BABA Bar" loading="lazy"></a><a href="/fotos/f1-lanza.jpg" target="_blank" rel="noopener"><img src="/fotos/f1-lanza.jpg" alt="Lanzamiento" loading="lazy"></a><a href="/fotos/f1-pared.jpg" target="_blank" rel="noopener"><img src="/fotos/f1-pared.jpg" alt="Equipo en la Fecha 1" loading="lazy"></a></div>
   </div>
   <section class="dj" aria-label="DJ oficial">
-    <video src="/fotos/dj-mm.mp4" poster="/fotos/dj-mm.jpg" autoplay muted loop playsinline aria-label="DJ M&amp;M"></video>
+    <div class="dj-media"><img src="/fotos/dj-mm.jpg" alt="DJ M&amp;M" width="480" height="480" loading="lazy"><video muted loop playsinline preload="none" data-src="/fotos/dj-mm.mp4" aria-hidden="true"></video></div>
     <div><div class="eyebrow">DJ oficial de La Bundes</div><h2><span>M&amp;M</span></h2><p>La música de cada fecha.</p></div>
   </section>
 
@@ -939,13 +939,16 @@ const sc=document.createElement('script');sc.src='https://open.spotify.com/embed
 .f1-fin+.f1-fin,.bares-strip+.f1-fin{margin-top:16px}
 .hero+.bares-strip{margin-top:28px}
 .f1-fin.prox{border-left-color:var(--orange)}
-.dj{display:grid;grid-template-columns:220px 1fr;gap:28px;align-items:center;margin:30px 0 8px;padding:20px;border-radius:12px;background:#2B2B2B;color:#fff}
-.dj video{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#2B2B2B}
+.dj{display:grid;grid-template-columns:220px 1fr;gap:28px;align-items:center;margin:30px 0 8px;padding:20px;border-radius:12px;background:#252525;color:#fff}
+.dj-media{position:relative;width:100%;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#252525}
+.dj-media img,.dj-media video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.dj-media video{opacity:0;transition:opacity .4s}
+.dj-media.play video{opacity:1}
 .dj .eyebrow{color:var(--orange)}
 .dj h2{color:#fff;margin:4px 0 8px}
 .dj h2 span{color:#fff}
 .dj p{margin:0;color:#CFC7BA}
-@media (max-width:640px){.dj{grid-template-columns:1fr}.dj video{max-width:260px}}
+@media (max-width:640px){.dj{grid-template-columns:1fr;justify-items:center;text-align:center;gap:16px;padding:24px 18px}.dj-media{max-width:200px}}
 .live-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;background:var(--orange);color:#fff;border-radius:12px;padding:14px 16px;margin:0 0 18px;text-decoration:none;font-weight:700}
 .live-banner .live-dot{background:#fff}
 .live-banner span{display:flex;align-items:center;gap:10px}
@@ -1033,6 +1036,14 @@ footer.foot a{color:#fff}
 footer.foot .muted{color:#A79F92}
 </style>
 
+<script>
+/* DJ: se ve el logo fijo; el video aparece solo si el celular lo reproduce de verdad (sin botón de play ni cuadro negro) */
+(()=>{const box=document.querySelector('.dj-media');if(!box)return;const v=box.querySelector('video');
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const start=()=>{if(v.src)return;v.src=v.dataset.src;const pr=v.play();if(pr&&pr.then)pr.then(()=>box.classList.add('play')).catch(()=>{v.removeAttribute('src');v.load()})};
+  if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){io.disconnect();start()}},{rootMargin:'200px'});io.observe(box)}else start();
+})();
+</script>
 <script>
 /* Fotos: al tocar una se agranda en la misma página; flechas o deslizar para pasar, Esc o tocar afuera para cerrar */
 (()=>{
