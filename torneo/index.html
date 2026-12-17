@@ -21,6 +21,7 @@
   <button data-tab="copas" role="tab">Copas</button>
 </div></nav>
 <main class="wrap">
+  <div class="sim" id="arch" hidden><span class="tag"><span>Finalizada</span></span><span id="archT"></span></div>
   <div class="sim" id="sim" hidden><span class="tag red"><span>Simulación</span></span><span>Datos de prueba hasta el viernes 11/12.</span></div>
   <div id="view"></div>
 </main>
@@ -33,7 +34,9 @@
 <script>
 (() => {
   const B = window.Bundes;
-  let state = B.Store.load();
+  // ?fecha=N: una fecha terminada, desde la copia guardada en /torneo/fechas (solo lectura, sin conexión a la base)
+  const FECHA = (() => { const n = +new URLSearchParams(location.search).get('fecha'); return Number.isInteger(n) && n > 0 ? n : null; })();
+  let state = FECHA ? null : B.Store.load();
   let tab = (location.hash || '').slice(1);
   if (!['tabla', 'partidos', 'copas'].includes(tab)) tab = 'tabla';
   let copa = 'oro', copaElegida = false;
@@ -219,14 +222,15 @@
     if (cerrado) {
       $('#sim').hidden = true;
       $('#view').innerHTML = `<div class="pronto"><img src="/torneo/escudo.svg" alt="" width="120" height="120">
-        <h2>La tabla en vivo<br><em>arranca el viernes</em></h2>
-        <p>Viernes 11/12 · 19 hs · BABA Bar</p>
-        <p class="sub">Acá vas a ver la tabla general, los partidos de cada mesa y las copas en tiempo real.</p>
-        <a class="btn" href="/">Volver a BundesBirra</a></div>`;
+        <h2>Fecha 1<br><em>finalizada</em></h2>
+        <p>Próxima: Fecha 2 · Febrero 2027</p>
+        <p class="sub">La tabla, los partidos y las copas de la Fecha 1 quedaron guardados.</p>
+        <a class="btn" href="/torneo/?fecha=1">Ver la Fecha 1</a>
+        <p style="margin-top:14px"><a href="/" style="color:inherit">Volver a BundesBirra</a></p></div>`;
       return;
     }
     ag = B.agenda(state);
-    $('#sim').hidden = !!state.activo || PREVIEW;
+    $('#sim').hidden = !!state.activo || PREVIEW || !!FECHA;
     document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     $('#view').innerHTML = { tabla: vTabla, partidos: vPartidos, copas: vCopas }[tab]();
   }
@@ -244,7 +248,16 @@
     const rd = e.target.closest('button[data-ronda]');
     if (rd) { ronda = ['copas', 'todos'].includes(rd.dataset.ronda) ? rd.dataset.ronda : +rd.dataset.ronda; render(); }
   });
-  B.Store.subscribe(s => { state = s; if (document.activeElement.id !== 'buscar') render(); });
+  if (FECHA) {
+    fetch(`/torneo/fechas/fecha-${FECHA}.json`, { cache: 'no-cache' }).then(r => { if (!r.ok) throw 0; return r.json(); }).then(f => {
+      state = f.state; state.activo = true;
+      ag = B.agenda(state);
+      $('#archT').textContent = `Fecha ${f.fecha} · ${f.sede} · ${f.dia.split('-').reverse().join('/')}` + (f.mvp ? ` · MVP: ${f.mvp}` : '');
+      $('#arch').hidden = false;
+      if (!location.hash) { tab = 'copas'; }
+      render();
+    }).catch(() => { $('#view').innerHTML = '<p class="sub" style="padding:40px 0;text-align:center">No encontramos esa fecha. <a href="/">Volver</a></p>'; });
+  } else B.Store.subscribe(s => { state = s; if (document.activeElement.id !== 'buscar') render(); });
   setInterval(() => { if (state && !document.querySelector('#info:not([hidden])') && document.activeElement.id !== 'buscar') render(); }, 30000); // reloj y estimaciones
   render();
 })();

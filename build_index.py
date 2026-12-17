@@ -265,5 +265,67 @@ footer.foot .muted{color:#A79F92}
 </style>
 """
 
-(here / "index.html").write_text(as_document(s))
+# Fecha 1 terminada: la portada pasa a mostrar campeones de la Fecha 1 y la Fecha 2 como próxima.
+# La copia completa de la fecha (tabla, partidos y llaves) está en torneo/fechas/fecha-1.json y se ve en /torneo/?fecha=1
+FECHA1_FINALIZADA = True
+doc = as_document(s)
+if FECHA1_FINALIZADA:
+    def rep(a, b):
+        global doc
+        if doc.count(a) != 1:
+            raise SystemExit(f"Fecha 1 finalizada: esperaba 1 vez y encontré {doc.count(a)}: {a[:70]}")
+        doc = doc.replace(a, b)
+    CH = ('<div class="champs"><div style="--c:var(--oro)"><small>Copa Oro</small><p>Juan Ahuad · Santiago Molina · Juampi Alva</p></div>'
+          '<div style="--c:var(--plata)"><small>Copa Plata</small><p>Francisco Arning · Joaquín Raffinetti · Erno López Jordán</p></div>'
+          '<div style="--c:var(--bronce)"><small>Copa Bronce</small><p>Francisco Macias · Delfina Martignone · Lu Pagani</p></div>'
+          '<div style="--c:var(--orange)"><small>MVP</small><p>Juampi Alva</p></div></div>')
+    rep('Fecha 1 en BABA Bar, Olivos.">', 'Fecha 2 en febrero de 2027.">')
+    rep('<div class="tag">Fecha 1</div>', '<div class="tag">Fecha 2</div>')
+    rep('<div class="cupo-stamp">Fecha 1 · Cupo completo</div>', '<div class="cupo-stamp">Fecha 2 · Febrero 2027</div>')
+    a = doc.index('  <aside class="next-card" aria-label="Primera fecha">')
+    b = doc.index('</aside>', a) + len('</aside>')
+    doc = doc[:a] + """  <section class="f1-fin" aria-label="Fecha 1 terminada">
+    <div class="status-line" style="margin:0 0 6px"><span class="pill">Finalizada</span><span class="pill">BABA Bar · 11/12</span></div>
+    <h2>Fecha 1: <span style="color:var(--oro)">campeones Copa Oro</span></h2>
+    <p class="f1-oro">Juan Ahuad · Santiago Molina · Juampi Alva</p>
+    <div class="cta"><a class="btn primary" href="/torneo/?fecha=1">Ver tabla y llaves</a><a class="btn ghost" href="#ediciones">Todos los campeones</a></div>
+  </section>
+  <aside class="next-card" aria-label="Próxima fecha">
+      <div><div class="eyebrow">Próxima fecha</div>
+      <div class="ed">Fecha 2</div></div>
+      <dl class="kv">
+        <dt>Fecha</dt><dd>Febrero 2027 · a confirmar</dd>
+        <dt>Sede</dt><dd>A confirmar</dd>
+        <dt>Formato</dt><dd>Equipos de 3</dd>
+        <dt>Inscripción</dt><dd>Próximamente · <a href="https://instagram.com/labundesok" target="_blank" rel="noopener">@labundesok</a></dd>
+      </dl>
+  </aside>""" + doc[b:]
+    rep('<div><b class="num">1ª</b><span>Fecha</span></div>', '<div><b class="num">2ª</b><span>Fecha</span></div>')
+    rep('Los cruces están en Torneo activo.', 'Tabla y cruces en vivo en la web.')
+    a = doc.index('  <div class="eyebrow">Fecha 1 · BABA Bar · Viernes 11/12 · 19 hs</div>')
+    b = doc.index('</section>', a)
+    doc = doc[:a] + """  <div class="eyebrow">Próxima: Fecha 2 · Febrero 2027</div>
+  <h2>Torneo <span style="color:var(--orange)">activo</span></h2>
+  <div class="op" style="margin-top:18px;max-width:720px">
+    <b>No hay un torneo en juego</b>
+    <p class="muted" style="margin:0">La noche de cada fecha vas a ver acá, en vivo, la tabla general, los partidos de cada mesa y las llaves de las copas. La Fecha 1 quedó guardada completa.</p>
+    <div class="cta" style="margin-top:8px"><a class="btn primary" href="/torneo/?fecha=1">Ver la Fecha 1</a><a class="btn ghost" href="#reglamento">Ver reglamento</a></div>
+  </div>
+""" + doc[b:]
+    a = doc.index("$('#eds').innerHTML=`<div class=\"edcard\"><div class=\"big\">#1</div>")
+    b = doc.index('`;', a) + 2
+    doc = doc[:a] + ("$('#eds').innerHTML=`<div class=\"edcard\"><div class=\"big\">#2</div><div><div class=\"status-line\" style=\"margin:0 0 6px\"><span class=\"pill warn\">Próximamente</span><span class=\"pill\">Equipos de 3</span></div><h3>Fecha 2</h3><p class=\"muted\" style=\"margin:4px 0 0\">Febrero 2027 · sede a confirmar</p></div></div>\n"
+        "<div class=\"edcard\"><div class=\"big\">#1</div><div><div class=\"status-line\" style=\"margin:0 0 6px\"><span class=\"pill\">Finalizada</span><span class=\"pill\">16 equipos</span></div><h3>Fecha inaugural</h3><p class=\"muted\" style=\"margin:4px 0 0\">BABA Bar, Olivos · Viernes 11 de diciembre de 2026</p>"
+        + CH + "<div class=\"cta\" style=\"margin-top:14px\"><a class=\"btn ghost\" href=\"/torneo/?fecha=1\">Ver tabla y llaves</a></div></div></div>`;") + doc[b:]
+    a = doc.index("const INFO=['Viernes 11/12'")
+    b = doc.index('];', a) + 2
+    doc = doc[:a] + "const INFO=['Febrero 2027','Sede a confirmar','Equipos de 3','3 partidos asegurados','Fecha 1: campeones Ahuad · Molina · Alva','MVP Fecha 1: Juampi Alva'];" + doc[b:]
+    rep('Fecha 1 en vivo · tabla, partidos y copas', 'Torneo en vivo · tabla, partidos y copas')
+    rep('.live-banner{display:flex', """.f1-fin{margin-top:28px;border:1px solid var(--line);border-left:4px solid var(--oro);border-radius:14px;padding:20px;background:var(--court)}
+.f1-fin h2{margin:4px 0 6px}
+.f1-fin .f1-oro{margin:0 0 14px;font-weight:700;font-size:clamp(17px,4.4vw,22px)}
+.f1-fin .cta{display:flex;flex-wrap:wrap;gap:10px}
+.live-banner{display:flex""")
+
+(here / "index.html").write_text(doc)
 print("index.html y bundesbirra-demo.html listos")
