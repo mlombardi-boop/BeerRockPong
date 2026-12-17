@@ -1033,6 +1033,15 @@ footer.foot .muted{color:#A79F92}
 </style>
 
 <script>
+/* Encabezado: el fondo negro arranca justo antes del menú, en cualquier ancho de pantalla */
+(()=>{const h=document.querySelector('header.top'),n=document.querySelector('nav.main');if(!h||!n)return;
+const fit=()=>{if(innerWidth<=640){h.style.removeProperty('--navl');return}h.style.setProperty('--navl',Math.round(n.getBoundingClientRect().left-h.getBoundingClientRect().left)+'px')};
+fit();addEventListener('resize',fit);if(document.fonts)document.fonts.ready.then(fit)})();
+</script>
+<style>
+@media (min-width:641px){header.top::before{left:calc(var(--navl,56%) - 46px);width:auto;right:-60px}}
+</style>
+<script>
 /* Ranking de la liga: se calcula con las fechas guardadas en /torneo/fechas. Para sumar una fecha, agregá su número en FECHAS. */
 (async()=>{
   const FECHAS=[1], PTS={oro:[10,8,6],plata:[5,4,3],bronce:[3,2,1]};
