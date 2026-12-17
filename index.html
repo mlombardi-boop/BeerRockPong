@@ -426,6 +426,10 @@ table.st tr.flash td{animation:flash 1.6s ease-out}
     <div class="sec-head"><h2>La Fecha 1 en fotos</h2><span class="muted">BABA Bar · 11/12/2026</span></div>
     <div class="gal"><a href="/fotos/f1-tiro.jpg" target="_blank" rel="noopener"><img src="/fotos/f1-tiro.jpg" alt="Tiro en la Fecha 1" loading="lazy"></a><a href="/fotos/f1-festejo.jpg" target="_blank" rel="noopener"><img src="/fotos/f1-festejo.jpg" alt="Festejo de campeones" loading="lazy"></a><a href="/fotos/f1-mesa.jpg" target="_blank" rel="noopener"><img src="/fotos/f1-mesa.jpg" alt="Partido en la mesa 3" loading="lazy"></a><a href="/fotos/f1-copa.jpg" target="_blank" rel="noopener"><img src="/fotos/f1-copa.jpg" alt="Campeón con la copa" loading="lazy"></a><a href="/fotos/f1-risas.jpg" target="_blank" rel="noopener"><img src="/fotos/f1-risas.jpg" alt="Jugadoras en la Fecha 1" loading="lazy"></a><a href="/fotos/f1-tiran.jpg" target="_blank" rel="noopener"><img src="/fotos/f1-tiran.jpg" alt="Equipo tirando" loading="lazy"></a><a href="/fotos/f1-grupo.jpg" target="_blank" rel="noopener"><img src="/fotos/f1-grupo.jpg" alt="Grupo en BABA Bar" loading="lazy"></a><a href="/fotos/f1-lanza.jpg" target="_blank" rel="noopener"><img src="/fotos/f1-lanza.jpg" alt="Lanzamiento" loading="lazy"></a><a href="/fotos/f1-pared.jpg" target="_blank" rel="noopener"><img src="/fotos/f1-pared.jpg" alt="Equipo en la Fecha 1" loading="lazy"></a></div>
   </div>
+  <section class="dj" aria-label="DJ oficial">
+    <video src="/fotos/dj-mm.mp4" poster="/fotos/dj-mm.jpg" autoplay muted loop playsinline aria-label="The Company M&amp;M"></video>
+    <div><div class="eyebrow">DJ oficial de La Bundes</div><h2>The Company <span>M&amp;M</span></h2><p>La música de cada fecha, de la previa a la premiación.</p></div>
+  </section>
 
 
   <div class="sec">
@@ -934,6 +938,13 @@ const sc=document.createElement('script');sc.src='https://open.spotify.com/embed
 .f1-fin .cta{display:flex;flex-wrap:wrap;gap:10px}
 .f1-fin+.f1-fin{margin-top:16px}
 .f1-fin.prox{border-left-color:var(--orange)}
+.dj{display:grid;grid-template-columns:220px 1fr;gap:28px;align-items:center;margin:30px 0 8px;padding:20px;border-radius:12px;background:#2B2B2B;color:#fff}
+.dj video{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#2B2B2B}
+.dj .eyebrow{color:var(--orange)}
+.dj h2{color:#fff;margin:4px 0 8px}
+.dj h2 span{color:var(--orange)}
+.dj p{margin:0;color:#CFC7BA}
+@media (max-width:640px){.dj{grid-template-columns:1fr}.dj video{max-width:260px}}
 .live-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;background:var(--orange);color:#fff;border-radius:12px;padding:14px 16px;margin:0 0 18px;text-decoration:none;font-weight:700}
 .live-banner .live-dot{background:#fff}
 .live-banner span{display:flex;align-items:center;gap:10px}
