@@ -398,6 +398,11 @@ f2 = ('  <section class="f1-fin prox" aria-label="Próxima fecha">\n'
       '    <img class="f1-foto" src="/fotos/f1-mesa.jpg" alt="Partido en la Fecha 1" loading="lazy">\n'
       '  </section>\n')
 doc = doc[:a] + f2 + f1.rstrip() + doc[b:]
+# acceso para bares justo debajo de las fechas
+a = doc.index('  <a class="bares-strip"'); b = doc.index('</a>', a) + len('</a>')
+strip = doc[a:b]; doc = doc[:a] + doc[b:]
+g = doc.index('  <div class="sec galeria">')
+doc = doc[:g] + strip + '\n' + doc[g:]
 rep1('.f1-fin .cta{display:flex;flex-wrap:wrap;gap:10px}', '.f1-fin .cta{display:flex;flex-wrap:wrap;gap:10px}\n.f1-fin+.f1-fin{margin-top:16px}\n.f1-fin.prox{border-left-color:var(--orange)}')
 
 (here / "index.html").write_text(doc)
