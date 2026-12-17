@@ -8,7 +8,9 @@ import re
 from pathlib import Path
 
 FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSe2-UFo3NuBwShoPakJW8BhoWTfUJuiqe88d8PO619on25b4Q/viewform"
-PRECIO = ""  # vacío deja el valor que tiene mockup.html; si no, reemplaza el texto de los dos lugares
+PRECIO = ""
+# Lista de espera de la próxima fecha (Google Form). Vacío: el botón lleva al Instagram.
+FORM_ESPERA = ""  # vacío deja el valor que tiene mockup.html; si no, reemplaza el texto de los dos lugares
 # Temas de Spotify (Compartir → Copiar enlace). En cada visita suena uno al azar; lista vacía oculta el botón de música.
 SPOTIFY_TRACKS = [
     "https://open.spotify.com/intl-es/track/6UdCeS92BsXBNoITIxVqdi",  # Los Chicos - Andrés Calamaro
@@ -326,6 +328,61 @@ if FECHA1_FINALIZADA:
 .f1-fin .f1-oro{margin:0 0 14px;font-weight:700;font-size:clamp(17px,4.4vw,22px)}
 .f1-fin .cta{display:flex;flex-wrap:wrap;gap:10px}
 .live-banner{display:flex""")
+
+# Mejoras de diciembre 2026: logo redondo, fotos, vista previa al compartir, lista de espera, bares y ranking
+def rep1(a, b):
+    global doc
+    if doc.count(a) != 1:
+        raise SystemExit(f"Mejoras: esperaba 1 vez y encontré {doc.count(a)}: {a[:70]}")
+    doc = doc.replace(a, b)
+# encabezado: logo redondo (nunca el cuadrado)
+doc, n = re.subn(r'<img class="avatar" src="data:image/png;base64,[^"]+"', '<img class="avatar round" src="/fotos/logo-redondo-128.png" width="52" height="52"', doc)
+if n != 1:
+    raise SystemExit(f"Logo del encabezado: {n}")
+# portada con foto en lugar del escudo
+a = doc.index('<div class="sticker">'); b = doc.index('</div>', a) + len('</div>')
+doc = doc[:a] + '<div class="hero-foto"><img src="/fotos/portada.jpg" alt="Una jugadora festeja en la Fecha 1 de La Bundes" width="1600" height="1067" fetchpriority="high"></div>' + doc[b:]
+GAL = [("f1-tiro", "Tiro en la Fecha 1"), ("f1-festejo", "Festejo de campeones"), ("f1-mesa", "Partido en la mesa 3"),
+       ("f1-copa", "Campeón con la copa"), ("f1-risas", "Jugadoras en la Fecha 1"), ("f1-tiran", "Equipo tirando"),
+       ("f1-grupo", "Grupo en BABA Bar"), ("f1-lanza", "Lanzamiento"), ("f1-pared", "Equipo en la Fecha 1")]
+gal = ''.join(f'<a href="/fotos/{f}.jpg" target="_blank" rel="noopener"><img src="/fotos/{f}.jpg" alt="{t}" loading="lazy"></a>' for f, t in GAL)
+rep1('  </section>\n  <aside class="next-card" aria-label="Próxima fecha">',
+     '    <img class="f1-foto" src="/fotos/oro.jpg" alt="Campeones de la Copa Oro, Fecha 1" loading="lazy">\n'
+     '  </section>\n  <aside class="next-card" aria-label="Próxima fecha">')
+# lista de espera (FORM_ESPERA vacío: Instagram) + galería + acceso para bares
+espera = (f'<a class="btn primary" href="{FORM_ESPERA}" target="_blank" rel="noopener">Anotarme en la lista de espera</a>' if FORM_ESPERA
+          else '<a class="btn primary" href="https://instagram.com/labundesok" target="_blank" rel="noopener">Seguí @labundesok</a>')
+rep1('<dt>Inscripción</dt><dd>Próximamente · <a href="https://instagram.com/labundesok" target="_blank" rel="noopener">@labundesok</a></dd>\n      </dl>\n  </aside>',
+     '<dt>Inscripción</dt><dd>' + ('Lista de espera abierta' if FORM_ESPERA else 'Se anuncia por Instagram') + '</dd>\n      </dl>\n'
+     '      <div class="cta espera">' + espera + '</div>\n  </aside>\n'
+     '  <div class="sec galeria">\n'
+     '    <div class="sec-head"><h2>La Fecha 1 en fotos</h2><span class="muted">BABA Bar · 11/12/2026</span></div>\n'
+     '    <div class="gal">' + gal + '</div>\n  </div>\n'
+     '  <a class="bares-strip" href="/bares/"><span><small>Para bares</small>¿Tenés un bar? Sumalo a la liga</span><b>Ver propuesta</b></a>')
+# pie con link para bares
+rep1('<span><b>BundesBirra</b> · La Bundes</span>',
+     '<span><b>BundesBirra</b> · La Bundes · <a href="/bares/">Para bares</a> · <a href="https://instagram.com/labundesok" target="_blank" rel="noopener">@labundesok</a></span>')
+# vista previa al compartir (WhatsApp, Instagram)
+rep1('<title>BundesBirra · Liga argentina de beerpong</title>', '<title>BundesBirra · Liga argentina de beerpong</title>\n'
+     '<meta property="og:type" content="website">\n<meta property="og:site_name" content="La Bundes">\n'
+     '<meta property="og:title" content="La Bundes · Liga Argentina de Beerpong">\n'
+     '<meta property="og:description" content="Equipos de 3, tres copas y after. Fecha 2 en febrero de 2027.">\n'
+     '<meta property="og:url" content="https://bundesbirra.vercel.app/">\n'
+     '<meta property="og:image" content="https://bundesbirra.vercel.app/fotos/og.jpg">\n'
+     '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n'
+     '<meta name="twitter:card" content="summary_large_image">')
+# ranking de la liga + fotos de campeones en Fechas
+rep1('<div class="eds" id="eds"></div>', '<div class="rank-box">\n'
+     '    <div class="sec-head"><h2>Ranking de la liga</h2><span class="muted">Equipos · se suma fecha a fecha</span></div>\n'
+     '    <div id="ranking"><p class="muted">Cargando…</p></div>\n'
+     '    <p class="muted rank-reglas">Copa Oro: campeón 10, finalista 8, semifinal 6. Copa Plata: 5, 4 y 3. Copa Bronce: 3, 2 y 1. '
+     'Sin copa: 1 por jugar. MVP: +2 a su equipo. Un equipo mantiene sus puntos si sigue con al menos 2 de sus 3 jugadores.</p>\n'
+     '  </div>\n  <div class="eds" id="eds"></div>')
+rep1('<div class="cta" style="margin-top:14px"><a class="btn ghost" href="/torneo/?fecha=1">Ver tabla y llaves</a>',
+     '<div class="ed-fotos"><img src="/fotos/oro.jpg" alt="Campeones Copa Oro" loading="lazy"><img src="/fotos/plata.jpg" alt="Campeones Copa Plata" loading="lazy">'
+     '<img src="/fotos/bronce.jpg" alt="Campeones Copa Bronce" loading="lazy"><img src="/fotos/mvp.jpg" alt="MVP Juampi Alva" loading="lazy"></div>'
+     '<div class="cta" style="margin-top:14px"><a class="btn ghost" href="/torneo/?fecha=1">Ver tabla y llaves</a>')
+rep1('</body>', (here / "plantillas" / "home-extra.html").read_text() + '</body>')
 
 (here / "index.html").write_text(doc)
 print("index.html y bundesbirra-demo.html listos")

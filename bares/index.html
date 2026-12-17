@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="La Bundes, liga de beer pong pensada para bares. Una propuesta diferente para darle vida a tu bar.">
+<meta name="theme-color" content="#C8102E">
+<title>La Bundes · Propuesta para bares</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="La Bundes">
+<meta property="og:title" content="La Bundes · Propuesta para bares">
+<meta property="og:description" content="Una liga de beer pong pensada para bares. Sumá tu bar a la Fecha 2.">
+<meta property="og:url" content="https://bundesbirra.vercel.app/bares/">
+<meta property="og:image" content="https://bundesbirra.vercel.app/fotos/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/torneo/escudo.svg">
+<link rel="preload" href="/torneo/fonts/bebas-neue-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Bebas;src:url(/torneo/fonts/bebas-neue-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Barlow;src:url(/torneo/fonts/barlow-latin-400-normal.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Barlow;src:url(/torneo/fonts/barlow-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+:root{--red:#C8102E;--red-l:#F0566E;--ink:#141212;--cream:#F1EBDF;--cream2:#E4DACA;--gold:#E2BE4A}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font-family:Barlow,system-ui,sans-serif;font-size:17px;line-height:1.5}
+img{max-width:100%;display:block}
+a{color:inherit}
+h1,h2,h3{font-family:Bebas,Impact,sans-serif;font-weight:400;letter-spacing:.01em;line-height:.95;margin:0}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.eyebrow{font-family:Bebas,sans-serif;font-size:17px;letter-spacing:.14em;color:var(--red)}
+.hl{color:var(--red)}
+.dark{background:var(--ink);color:#fff}
+.dark .eyebrow,.dark .hl{color:var(--red-l)}
+section{padding:72px 0}
+.btn{display:inline-block;font-family:Bebas,sans-serif;font-size:22px;letter-spacing:.04em;text-decoration:none;padding:12px 22px 9px;border-radius:6px;background:var(--red);color:#fff}
+.btn.ghost{background:transparent;border:2px solid currentColor;padding:10px 20px 7px}
+/* portada */
+.hero{position:relative;min-height:88vh;display:flex;align-items:flex-end;color:#fff;background:#000}
+.hero>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 30%}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(20,18,18,.95) 0%,rgba(20,18,18,.55) 45%,rgba(20,18,18,.15) 100%)}
+.hero .wrap{position:relative;z-index:1;padding-bottom:64px;width:100%}
+.top{position:absolute;top:18px;left:0;right:0;z-index:2}
+.top .wrap{display:flex;justify-content:space-between;align-items:center}
+.top img{width:60px;height:60px}
+.top a.v{font-family:Bebas,sans-serif;font-size:19px;letter-spacing:.06em;color:#fff;text-decoration:none;opacity:.9}
+.hero h1{font-size:clamp(56px,11vw,128px);margin:10px 0 14px}
+.hero p{font-size:clamp(18px,2.6vw,22px);max-width:40ch;margin:0 0 26px}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap}
+/* bloques */
+h2{font-size:clamp(42px,7vw,76px);margin:8px 0 18px}
+.lead{font-size:19px;max-width:60ch;margin:0}
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:22px;margin-top:34px}
+.steps div{border-top:4px solid var(--red-l);padding-top:12px}
+.steps b{display:block;font-family:Bebas,sans-serif;font-weight:400;font-size:26px;letter-spacing:.03em}
+.steps span{color:#CFC7BA;font-size:15px}
+.note{font-size:14px;color:#A79F92;margin-top:26px}
+.nums{position:relative;color:#fff;background:var(--red);overflow:hidden}
+.nums>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.28;mix-blend-mode:multiply}
+.nums .wrap{position:relative}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:20px}
+.grid4 b{display:block;font-family:Bebas,sans-serif;font-weight:400;font-size:clamp(72px,11vw,128px);line-height:.9}
+.grid4 span{font-size:16px}
+.nums .eyebrow{color:#fff;opacity:.85}
+.nums .note{color:#fff;opacity:.8}
+.split{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center}
+.split>img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:14px}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:10px}
+.cols h3{font-size:30px;border-bottom:3px solid var(--red);padding-bottom:6px;margin-bottom:10px}
+.cols ul{margin:0;padding:0;list-style:none}
+.cols li{padding:6px 0;border-bottom:1px solid var(--cream2)}
+.rows{margin-top:8px}
+.rows div{padding:18px 0;border-top:1px solid #333}
+.rows div:last-child{border-bottom:1px solid #333}
+.rows b{display:block;font-family:Bebas,sans-serif;font-weight:400;font-size:28px;letter-spacing:.03em}
+.rows b em{font-style:normal;color:var(--red-l)}
+.rows span{color:#CFC7BA}
+.dark .split>img{aspect-ratio:3/4}
+.fotos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 8px}
+.fotos img{width:100%;aspect-ratio:1;object-fit:cover}
+.cierre{text-align:center}
+.cierre h2{font-size:clamp(52px,9vw,104px)}
+.cierre .cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:22px}
+.cierre .logos{display:flex;justify-content:center;gap:16px;margin-bottom:18px}
+.cierre .logos img{width:84px;height:84px}
+.cierre p{margin:0 auto;max-width:52ch}
+.cierre .btn.ghost{color:var(--ink)}
+footer{background:var(--ink);color:#A79F92;font-size:14px;padding:22px 0;border-top:4px solid var(--red)}
+footer a{color:#fff}
+@media (max-width:900px){
+  section{padding:56px 0}
+  .steps{grid-template-columns:1fr 1fr}
+  .grid4{grid-template-columns:1fr 1fr}
+  .split{grid-template-columns:1fr;gap:28px}
+  .split>img{aspect-ratio:4/3}
+  .dark .split>img{aspect-ratio:4/3}
+  .fotos{grid-template-columns:1fr 1fr}
+}
+@media (max-width:520px){.cols{grid-template-columns:1fr}.steps{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <img src="/fotos/f1-tiro.jpg" alt="Jugadores en la Fecha 1 de La Bundes" fetchpriority="high">
+  <div class="top"><div class="wrap"><a href="/" aria-label="Volver al inicio"><img src="/fotos/logo-redondo-128.png" alt="BundesBirra"></a><a class="v" href="/">Ver la liga</a></div></div>
+  <div class="wrap">
+    <div class="eyebrow" style="color:var(--red-l)">Propuesta para bares</div>
+    <h1>Una liga de beer pong <span style="color:var(--red-l)">pensada para bares</span></h1>
+    <p>Una propuesta diferente para darle vida a tu bar. La Bundes organiza fechas con equipos de tres jugadores, tabla general y premiación, cada una en un bar sede.</p>
+    <div class="cta"><a class="btn" href="https://wa.me/5491156609326?text=Hola%2C%20tengo%20un%20bar%20y%20quiero%20saber%20m%C3%A1s%20sobre%20La%20Bundes" target="_blank" rel="noopener">Escribinos por WhatsApp</a><a class="btn ghost" href="#numeros">Ver la Fecha 1</a></div>
+  </div>
+</header>
+
+<section class="dark">
+  <div class="wrap">
+    <div class="eyebrow">La fecha</div>
+    <h2>De 19 a 00 hs</h2>
+    <div class="steps">
+      <div><b>Llegada</b><span>19 hs. Arranca el fixture.</span></div>
+      <div><b>Fase general</b><span>Tres partidos por equipo, de hasta 15 minutos.</span></div>
+      <div><b>Pausa</b><span>Tiempo para comer.</span></div>
+      <div><b>Copas</b><span>Semifinales y finales de Oro, Plata y Bronce.</span></div>
+      <div><b>Premiación</b><span>10 minutos.</span></div>
+    </div>
+    <p class="note">Fecha 1: 16 equipos y 3 mesas. El formato se adapta al espacio y los horarios de cada bar.</p>
+  </div>
+</section>
+
+<section class="nums" id="numeros">
+  <img src="/fotos/f1-grupo.jpg" alt="" loading="lazy">
+  <div class="wrap">
+    <div class="eyebrow">Fecha 1 en números · BABA Bar, Olivos</div>
+    <div class="grid4">
+      <div><b>80</b><span>personas consumiendo de 19 a 00 hs</span></div>
+      <div><b>207</b><span>pintas de cerveza (69 jarras)</span></div>
+      <div><b>60</b><span>hamburguesas</span></div>
+      <div><b>16</b><span>equipos con cupo completo y pago anticipado</span></div>
+    </div>
+    <p class="note">Sin contar el consumo de acompañantes fuera del torneo.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap split">
+    <div>
+      <div class="eyebrow">Organización</div>
+      <h2>Qué aporta <span class="hl">cada parte</span></h2>
+      <div class="cols">
+        <div><h3>La Bundes</h3><ul><li>Convocatoria, inscripción y cobro</li><li>Fixture y organización en el día</li><li>Web en vivo y QR en las mesas</li><li>Vasos, pelotas, cartelería y copas</li><li>DJ y camarógrafo</li></ul></div>
+        <div><h3>El bar</h3><ul><li>Espacio para 3 mesas de juego</li><li>Viernes de 19 a 00 hs</li><li>Cerveza de juego y servicio de barra</li><li>Un lugar apto para música hasta las 00 hs</li></ul></div>
+      </div>
+    </div>
+    <img src="/fotos/f1-risas.jpg" alt="Jugadoras en la Fecha 1" loading="lazy">
+  </div>
+</section>
+
+<section class="dark">
+  <div class="wrap split">
+    <div>
+      <div class="eyebrow">Propuesta comercial</div>
+      <h2>Un acuerdo <span class="hl">a medida</span> de cada bar</h2>
+      <div class="rows">
+        <div><b><em>Base.</em> Cerveza de juego</b><span>La inscripción de los equipos cubre la cerveza de los partidos, que se compra al bar.</span></div>
+        <div><b><em>Ampliable.</em> Comida</b><span>La inscripción puede incluir la comida de los jugadores.</span></div>
+        <div><b><em>Adicional.</em> Resto del consumo</b><span>Lo que consumen acompañantes y jugadores fuera del acuerdo queda para el bar.</span></div>
+      </div>
+      <p class="note">Además: salón completo desde las 19 hs, público que regresa en cada fecha y contenido para redes.</p>
+    </div>
+    <img src="/fotos/f1-copa.jpg" alt="Campeón con la copa" loading="lazy">
+  </div>
+</section>
+
+<div class="fotos" aria-label="Fotos de la Fecha 1">
+  <img src="/fotos/f1-festejo.jpg" alt="Festejo de campeones" loading="lazy">
+  <img src="/fotos/f1-mesa.jpg" alt="Partido en la mesa 3" loading="lazy">
+  <img src="/fotos/f1-tiran.jpg" alt="Equipo tirando" loading="lazy">
+  <img src="/fotos/f1-lanza.jpg" alt="Lanzamiento" loading="lazy">
+</div>
+
+<section class="cierre">
+  <div class="wrap">
+    <div class="logos"><img src="/marca/la-bundes-badge-color.svg" alt="La Bundes"><img src="/fotos/logo-redondo-128.png" alt="BundesBirra"></div>
+    <div class="eyebrow">Fecha 2 · Febrero 2027</div>
+    <h2>Sumá tu bar <span class="hl">a la liga</span></h2>
+    <p>Contanos cómo es tu espacio y armamos la propuesta.</p>
+    <div class="cta"><a class="btn" href="https://wa.me/5491156609326?text=Hola%2C%20tengo%20un%20bar%20y%20quiero%20saber%20m%C3%A1s%20sobre%20La%20Bundes" target="_blank" rel="noopener">WhatsApp 11 5660-9326</a><a class="btn ghost" href="https://instagram.com/labundesok" target="_blank" rel="noopener">@labundesok</a></div>
+  </div>
+</section>
+
+<footer><div class="wrap"><a href="/">BundesBirra</a> · La Bundes · Liga Argentina de Beerpong</div></footer>
+</body>
+</html>

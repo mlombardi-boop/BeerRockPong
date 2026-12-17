@@ -1,0 +1,60 @@
+<script>
+/* Ranking de la liga: se calcula con las fechas guardadas en /torneo/fechas. Para sumar una fecha, agregá su número en FECHAS. */
+(async()=>{
+  const FECHAS=[1], PTS={oro:[10,8,6],plata:[5,4,3],bronce:[3,2,1]}, SIN=1, MVP=2;
+  const el=document.getElementById('ranking'); if(!el) return;
+  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const key=ps=>ps.map(p=>p.trim().toLowerCase());
+  const eqs=[];
+  for(const n of FECHAS){
+    let f; try{const r=await fetch(`/torneo/fechas/fecha-${n}.json`);if(!r.ok)continue;f=await r.json()}catch(e){continue}
+    const s=f.state, pts={}, oro={};
+    s.teams.forEach(t=>pts[t.id]=SIN);
+    const jug=m=>m&&m.sa!=null&&m.sb!=null&&m.sa!==m.sb, gan=m=>m.sa>m.sb?m.a:m.b, per=m=>m.sa>m.sb?m.b:m.a;
+    for(const [c,[p1,p2,p3]] of Object.entries(PTS)){const k=s.copas&&s.copas[c]; if(!k)continue;
+      [k.sf1,k.sf2].forEach(m=>{if(jug(m))pts[per(m)]=p3});
+      if(jug(k.f)){pts[per(k.f)]=p2;pts[gan(k.f)]=p1;if(c==='oro')oro[gan(k.f)]=1}}
+    if(f.mvp){const t=s.teams.find(t=>t.players.some(p=>p.trim()===f.mvp));if(t)pts[t.id]+=MVP}
+    s.teams.forEach(t=>{const k=key(t.players);let e=eqs.find(e=>k.filter(x=>e.set.has(x)).length>=2);
+      if(!e){e={set:new Set(),pts:0,fechas:0,oros:0};eqs.push(e)}
+      k.forEach(x=>e.set.add(x));e.names=t.players;e.pts+=pts[t.id];e.fechas++;e.oros+=oro[t.id]||0});
+  }
+  if(!eqs.length){el.innerHTML='<p class="muted">Todavía no hay fechas jugadas.</p>';return}
+  eqs.sort((a,b)=>b.pts-a.pts||b.oros-a.oros);
+  let pos=0,prev=null;
+  el.innerHTML='<table class="rank"><thead><tr><th>#</th><th>Equipo</th><th title="Fechas jugadas">F</th><th>Pts</th></tr></thead><tbody>'+
+    eqs.map((e,i)=>{if(e.pts!==prev){pos=i+1;prev=e.pts}return `<tr${pos===1?' class="top"':''}><td>${pos}</td><td>${esc(e.names.join(' · '))}${e.oros?' <span class="oro-b" title="Copas Oro">'+'★'.repeat(e.oros)+'</span>':''}</td><td>${e.fechas}</td><td><b>${e.pts}</b></td></tr>`}).join('')+'</tbody></table>';
+})();
+</script>
+<style>
+.avatar.round{height:52px;width:52px;background:none;padding:0;border-radius:50%;margin-block:-8px}
+.hero-foto img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:50% 30%;border-radius:14px;box-shadow:0 14px 30px rgba(0,0,0,.25)}
+@media (max-width:820px){.hero-foto img{aspect-ratio:4/3}}
+.f1-fin{display:grid;grid-template-columns:1fr auto;gap:8px 24px;align-items:center}
+.f1-fin>*:not(.f1-foto){grid-column:1}
+.f1-foto{grid-column:2;grid-row:1/5;width:170px;aspect-ratio:3/4;object-fit:cover;border-radius:10px}
+@media (max-width:640px){.f1-fin{grid-template-columns:1fr}.f1-foto{grid-column:1;grid-row:auto;width:100%;aspect-ratio:4/3;object-position:50% 25%}}
+.cta.espera{grid-column:1/-1;margin-top:4px}
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.gal a{display:block;overflow:hidden;border-radius:10px}
+.gal img{display:block;width:100%;aspect-ratio:1;object-fit:cover;transition:transform .3s}
+.gal a:hover img{transform:scale(1.04)}
+@media (max-width:640px){.gal{grid-template-columns:repeat(2,1fr)}.gal a:last-child{display:none}}
+.bares-strip{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:34px 0 8px;padding:20px;border-radius:12px;background:var(--ink);color:#fff;text-decoration:none;border-left:6px solid var(--orange)}
+.bares-strip span{font-family:var(--f-display);font-size:clamp(26px,5vw,36px);line-height:1;letter-spacing:.02em}
+.bares-strip small{display:block;font-size:15px;color:var(--orange);letter-spacing:.12em;margin-bottom:6px}
+.bares-strip b{background:var(--orange);border-radius:4px;padding:8px 14px;font-family:var(--f-display);font-weight:400;font-size:20px;letter-spacing:.04em}
+footer.foot a{text-decoration:underline}
+.rank-box{margin:22px 0 26px}
+.rank{width:100%;border-collapse:collapse;background:var(--court);border:1px solid var(--line);font-size:15px}
+.rank th{background:var(--ink);color:#fff;font-family:var(--f-display);font-weight:400;font-size:18px;letter-spacing:.04em;text-align:left;padding:8px 12px}
+.rank td{padding:9px 12px;border-top:1px solid var(--line);vertical-align:top}
+.rank td:first-child,.rank th:first-child{width:36px;text-align:center;font-family:var(--f-display);font-size:20px}
+.rank td:nth-child(3),.rank td:nth-child(4),.rank th:nth-child(3),.rank th:nth-child(4){width:44px;text-align:center}
+.rank td b{color:var(--orange);font-size:17px}
+.rank tr.top td{background:color-mix(in srgb,var(--oro) 16%,transparent)}
+.oro-b{color:var(--oro)}
+.rank-reglas{font-size:13px;margin-top:10px;max-width:80ch}
+.ed-fotos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px}
+.ed-fotos img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block}
+</style>
