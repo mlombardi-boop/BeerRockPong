@@ -357,7 +357,7 @@ rep1('<dt>Inscripción</dt><dd>Próximamente · <a href="https://instagram.com/l
      '<dt>Inscripción</dt><dd>' + ('Lista de espera abierta' if FORM_ESPERA else 'Se anuncia por Instagram') + '</dd>\n      </dl>\n'
      '      <div class="cta espera">' + espera + '</div>\n  </aside>\n'
      '  <div class="sec galeria">\n'
-     '    <div class="sec-head"><h2>La Fecha 1 en fotos</h2><span class="muted">BABA Bar · 11/12/2026</span></div>\n'
+     '    <div class="sec-head"><h2>La Fecha 1 en fotos</h2><span class="muted">BABA Bar · 11/12/2026 · Fotos: <a href="https://instagram.com/carloseongania" target="_blank" rel="noopener">@carloseongania</a></span></div>\n'
      '    <div class="gal">' + gal + '</div>\n  </div>\n'
      '  <a class="bares-strip" href="/bares/"><span><small>Para bares</small>¿Tenés un bar? Sumalo a la liga</span><b>Ver propuesta</b></a>')
 # pie con link para bares
