@@ -1,4 +1,14 @@
 <script>
+/* Portada: las fotos van cambiando con un fundido. Con "reducir movimiento" queda la primera fija. */
+addEventListener('load',()=>{
+  const box=document.querySelector('.hero-foto');if(!box)return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const ims=[...box.querySelectorAll('img')];if(ims.length<2)return;
+  ims.slice(1).forEach(i=>{i.src=i.dataset.src});
+  let k=0;setInterval(()=>{if(document.hidden)return;const nx=(k+1)%ims.length;if(!ims[nx].complete)return;ims[k].classList.remove('on');ims[nx].classList.add('on');k=nx},5500);
+});
+</script>
+<script>
 /* Encabezado: el fondo negro arranca justo antes del menú, en cualquier ancho de pantalla */
 (()=>{const h=document.querySelector('header.top'),n=document.querySelector('nav.main');if(!h||!n)return;
 const fit=()=>{if(innerWidth<=640){h.style.removeProperty('--navl');return}h.style.setProperty('--navl',Math.round(n.getBoundingClientRect().left-h.getBoundingClientRect().left)+'px')};
@@ -37,6 +47,9 @@ fit();addEventListener('resize',fit);if(document.fonts)document.fonts.ready.then
 </script>
 <style>
 .avatar.round{height:52px;width:52px;background:none;padding:0;border-radius:50%;margin-block:-8px}
+.hero-foto{position:relative}
+.hero-foto img:not(:first-child){position:absolute;inset:0;height:100%!important;opacity:0;transition:opacity 1.2s ease}
+.hero-foto img.on{opacity:1}
 .hero-foto img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;object-position:50% 30%;border-radius:14px;box-shadow:0 14px 30px rgba(0,0,0,.25)}
 @media (max-width:820px){.hero-foto img{aspect-ratio:4/3}}
 .f1-fin{display:grid;grid-template-columns:1fr auto;gap:8px 24px;align-items:center}
@@ -64,6 +77,8 @@ footer.foot a{text-decoration:underline}
 .rank tr.top td{background:color-mix(in srgb,var(--oro) 16%,transparent)}
 .oro-b{color:var(--oro)}
 .rank-reglas{font-size:13px;margin-top:10px;max-width:80ch}
-.ed-fotos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px}
-.ed-fotos img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:8px;display:block}
+.ed-fotos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px;max-width:620px}
+.ed-fotos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
+.ticker .track .tk-gap{flex:none;width:90px}
+.ticker .track{animation-duration:60s}
 </style>

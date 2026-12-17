@@ -323,10 +323,11 @@ if FECHA1_FINALIZADA:
     a = doc.index("const INFO=['Viernes 11/12'")
     b = doc.index('];', a) + 2
     doc = doc[:a] + "const INFO=['Febrero 2027','Sede a confirmar','Campeones Fecha 1: Ahuad · Molina · Alva'];" + doc[b:]
+    rep("$('#ticker').innerHTML=INFO.concat(INFO).map(x=>`<span><b>${esc(x)}</b></span>`).join('');", "$('#ticker').innerHTML=Array(8).fill(INFO.map(x=>`<span><b>${esc(x)}</b></span>`).join('')+'<span class=\"tk-gap\" aria-hidden=\"true\"></span>').join('');")
     rep('Fecha 1 en vivo · tabla, partidos y copas', 'Torneo en vivo · tabla, partidos y copas')
     rep('.live-banner{display:flex', """.f1-fin{margin-top:28px;border:1px solid var(--line);border-left:4px solid var(--oro);border-radius:14px;padding:20px;background:var(--court)}
 .f1-fin h2{margin:4px 0 6px}
-.f1-fin .f1-oro{margin:0 0 14px;font-weight:700;font-size:clamp(17px,4.4vw,22px)}
+.f1-fin .f1-oro{margin:0 0 14px;font-weight:400;font-size:clamp(17px,4.4vw,22px)}
 .f1-fin .cta{display:flex;flex-wrap:wrap;gap:10px}
 .live-banner{display:flex""")
 
@@ -342,7 +343,8 @@ if n != 1:
     raise SystemExit(f"Logo del encabezado: {n}")
 # portada con foto en lugar del escudo
 a = doc.index('<div class="sticker">'); b = doc.index('</div>', a) + len('</div>')
-doc = doc[:a] + '<div class="hero-foto"><img src="/fotos/portada.jpg" alt="Una jugadora festeja en la Fecha 1 de La Bundes" width="1600" height="1067" fetchpriority="high"></div>' + doc[b:]
+ROTA = [("f1-tiro", "Jugadores tirando en la Fecha 1"), ("f1-mesa", "Partido en la mesa 3"), ("f1-risas", "Jugadoras en la Fecha 1"), ("f1-festejo", "Festejo con la copa")]
+doc = doc[:a] + '<div class="hero-foto"><img class="on" src="/fotos/portada.jpg" alt="Una jugadora festeja en la Fecha 1 de La Bundes" width="1600" height="1067" fetchpriority="high">' + ''.join(f'<img data-src="/fotos/{f}.jpg" alt="{t}" aria-hidden="true">' for f, t in ROTA) + '</div>' + doc[b:]
 GAL = [("f1-tiro", "Tiro en la Fecha 1"), ("f1-festejo", "Festejo de campeones"), ("f1-mesa", "Partido en la mesa 3"),
        ("f1-copa", "Campeón con la copa"), ("f1-risas", "Jugadoras en la Fecha 1"), ("f1-tiran", "Equipo tirando"),
        ("f1-grupo", "Grupo en BABA Bar"), ("f1-lanza", "Lanzamiento"), ("f1-pared", "Equipo en la Fecha 1")]
@@ -380,8 +382,8 @@ rep1('<div class="eds" id="eds"></div>', '<div class="rank-box">\n'
      'Solo suman los 12 equipos que juegan copas. Un equipo mantiene sus puntos si sigue con al menos 2 de sus 3 jugadores.</p>\n'
      '  </div>\n  <div class="eds" id="eds"></div>')
 rep1('<div class="cta" style="margin-top:14px"><a class="btn ghost" href="/torneo/?fecha=1">Ver tabla y llaves</a>',
-     '<div class="ed-fotos"><img src="/fotos/oro.jpg" alt="Campeones Copa Oro" loading="lazy"><img src="/fotos/plata.jpg" alt="Campeones Copa Plata" loading="lazy">'
-     '<img src="/fotos/bronce.jpg" alt="Campeones Copa Bronce" loading="lazy"><img src="/fotos/mvp.jpg" alt="MVP Juampi Alva" loading="lazy"></div>'
+     '<div class="ed-fotos"><img src="/fotos/oro-sq.jpg" alt="Campeones Copa Oro" loading="lazy"><img src="/fotos/plata-sq.jpg" alt="Campeones Copa Plata" loading="lazy">'
+     '<img src="/fotos/bronce-sq.jpg" alt="Campeones Copa Bronce" loading="lazy"><img src="/fotos/mvp-sq.jpg" alt="MVP Juampi Alva" loading="lazy"></div>'
      '<div class="cta" style="margin-top:14px"><a class="btn ghost" href="/torneo/?fecha=1">Ver tabla y llaves</a>')
 rep1('</body>', (here / "plantillas" / "home-extra.html").read_text() + '</body>')
 # Fecha 2 arriba y Fecha 1 abajo, con el mismo estilo de tarjeta
