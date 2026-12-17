@@ -322,7 +322,7 @@ if FECHA1_FINALIZADA:
         + CH + "<div class=\"cta\" style=\"margin-top:14px\"><a class=\"btn ghost\" href=\"/torneo/?fecha=1\">Ver tabla y llaves</a></div></div></div>`;") + doc[b:]
     a = doc.index("const INFO=['Viernes 11/12'")
     b = doc.index('];', a) + 2
-    doc = doc[:a] + "const INFO=['Febrero 2027','Sede a confirmar','Equipos de 3','3 partidos asegurados','Fecha 1: campeones Ahuad · Molina · Alva','MVP Fecha 1: Juampi Alva'];" + doc[b:]
+    doc = doc[:a] + "const INFO=['Febrero 2027','Sede a confirmar','Campeones Fecha 1: Ahuad · Molina · Alva'];" + doc[b:]
     rep('Fecha 1 en vivo · tabla, partidos y copas', 'Torneo en vivo · tabla, partidos y copas')
     rep('.live-banner{display:flex', """.f1-fin{margin-top:28px;border:1px solid var(--line);border-left:4px solid var(--oro);border-radius:14px;padding:20px;background:var(--court)}
 .f1-fin h2{margin:4px 0 6px}
