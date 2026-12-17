@@ -318,7 +318,7 @@ if FECHA1_FINALIZADA:
     a = doc.index("$('#eds').innerHTML=`<div class=\"edcard\"><div class=\"big\">#1</div>")
     b = doc.index('`;', a) + 2
     doc = doc[:a] + ("$('#eds').innerHTML=`<div class=\"edcard\"><div class=\"big\">#2</div><div><div class=\"status-line\" style=\"margin:0 0 6px\"><span class=\"pill warn\">Próximamente</span><span class=\"pill\">Equipos de 3</span></div><h3>Fecha 2</h3><p class=\"muted\" style=\"margin:4px 0 0\">Febrero 2027 · sede a confirmar</p></div></div>\n"
-        "<div class=\"edcard\"><div class=\"big\">#1</div><div><div class=\"status-line\" style=\"margin:0 0 6px\"><span class=\"pill\">Finalizada</span><span class=\"pill\">16 equipos</span></div><h3>Fecha inaugural</h3><p class=\"muted\" style=\"margin:4px 0 0\">BABA Bar, Olivos · Viernes 11 de diciembre de 2026</p>"
+        "<div class=\"edcard\"><div class=\"big\">#1</div><div><div class=\"status-line\" style=\"margin:0 0 6px\"><span class=\"pill\">Finalizada</span><span class=\"pill\">16 equipos</span></div><h3>Fecha inaugural</h3><p class=\"muted\" style=\"margin:4px 0 0\"><a href=\"https://www.instagram.com/elbababarr/\" target=\"_blank\" rel=\"noopener\">BABA Bar</a>, Olivos · Viernes 11 de diciembre de 2026</p>"
         + CH + "<div class=\"cta\" style=\"margin-top:14px\"><a class=\"btn ghost\" href=\"/torneo/?fecha=1\">Ver tabla y llaves</a></div></div></div>`;") + doc[b:]
     a = doc.index("const INFO=['Viernes 11/12'")
     b = doc.index('];', a) + 2
