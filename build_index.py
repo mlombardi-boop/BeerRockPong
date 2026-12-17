@@ -401,7 +401,7 @@ doc = doc[:a] + f2 + f1.rstrip() + doc[b:]
 # acceso para bares justo debajo de las fechas
 a = doc.index('  <a class="bares-strip"'); b = doc.index('</a>', a) + len('</a>')
 strip = doc[a:b]; doc = doc[:a] + doc[b:]
-g = doc.index('  <section class="f1-fin" aria-label="Fecha 1 terminada">')
+g = doc.index('  <section class="f1-fin prox"')
 doc = doc[:g] + strip + '\n' + doc[g:]
 # DJ oficial: The Company M&M, después de la galería
 g = doc.index('  <div class="sec galeria">'); ge = doc.index('</div>\n  </div>', g) + len('</div>\n  </div>')
@@ -414,7 +414,7 @@ rep1('.f1-fin .cta{display:flex;flex-wrap:wrap;gap:10px}', '.f1-fin .cta{display
      '.dj video{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#2B2B2B}\n'
      '.dj .eyebrow{color:var(--orange)}\n.dj h2{color:#fff;margin:4px 0 8px}\n.dj h2 span{color:var(--orange)}\n.dj p{margin:0;color:#CFC7BA}\n'
      '@media (max-width:640px){.dj{grid-template-columns:1fr}.dj video{max-width:260px}}')
-rep1('.f1-fin .cta{display:flex;flex-wrap:wrap;gap:10px}', '.f1-fin .cta{display:flex;flex-wrap:wrap;gap:10px}\n.f1-fin+.f1-fin,.bares-strip+.f1-fin{margin-top:16px}\n.f1-fin.prox{border-left-color:var(--orange)}')
+rep1('.f1-fin .cta{display:flex;flex-wrap:wrap;gap:10px}', '.f1-fin .cta{display:flex;flex-wrap:wrap;gap:10px}\n.f1-fin+.f1-fin,.bares-strip+.f1-fin{margin-top:16px}\n.hero+.bares-strip{margin-top:28px}\n.f1-fin.prox{border-left-color:var(--orange)}')
 
 (here / "index.html").write_text(doc)
 print("index.html y bundesbirra-demo.html listos")

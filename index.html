@@ -407,6 +407,7 @@ table.st tr.flash td{animation:flash 1.6s ease-out}
     </div>
     <div class="hero-foto"><img src="/fotos/portada.jpg" alt="Una jugadora festeja en la Fecha 1 de La Bundes" width="1600" height="1067" fetchpriority="high"></div>
   </div>
+  <a class="bares-strip" href="/bares/"><span><small>Para bares</small>¿Tenés un bar? Sumalo a la liga</span><b>Ver propuesta</b></a>
   <section class="f1-fin prox" aria-label="Próxima fecha">
     <div class="status-line" style="margin:0 0 6px"><span class="pill warn">Próxima fecha</span><span class="pill">Equipos de 3</span></div>
     <h2>Fecha 2: <span style="color:var(--orange)">febrero 2027</span></h2>
@@ -414,7 +415,6 @@ table.st tr.flash td{animation:flash 1.6s ease-out}
     <div class="cta"><a class="btn primary" href="https://instagram.com/labundesok" target="_blank" rel="noopener">Avisame cuando se confirme</a></div>
     <img class="f1-foto" src="/fotos/f1-mesa.jpg" alt="Partido en la Fecha 1" loading="lazy">
   </section>
-  <a class="bares-strip" href="/bares/"><span><small>Para bares</small>¿Tenés un bar? Sumalo a la liga</span><b>Ver propuesta</b></a>
   <section class="f1-fin" aria-label="Fecha 1 terminada">
     <div class="status-line" style="margin:0 0 6px"><span class="pill">Finalizada</span><span class="pill">BABA Bar · 11/12</span></div>
     <h2>Fecha 1: <span style="color:var(--oro)">campeones Copa Oro</span></h2>
@@ -937,6 +937,7 @@ const sc=document.createElement('script');sc.src='https://open.spotify.com/embed
 .f1-fin .f1-oro{margin:0 0 14px;font-weight:700;font-size:clamp(17px,4.4vw,22px)}
 .f1-fin .cta{display:flex;flex-wrap:wrap;gap:10px}
 .f1-fin+.f1-fin,.bares-strip+.f1-fin{margin-top:16px}
+.hero+.bares-strip{margin-top:28px}
 .f1-fin.prox{border-left-color:var(--orange)}
 .dj{display:grid;grid-template-columns:220px 1fr;gap:28px;align-items:center;margin:30px 0 8px;padding:20px;border-radius:12px;background:#2B2B2B;color:#fff}
 .dj video{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#2B2B2B}
