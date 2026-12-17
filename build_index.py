@@ -302,7 +302,8 @@ if FECHA1_FINALIZADA:
         <dt>Inscripción</dt><dd>Próximamente · <a href="https://instagram.com/labundesok" target="_blank" rel="noopener">@labundesok</a></dd>
       </dl>
   </aside>""" + doc[b:]
-    rep('<div><b class="num">1ª</b><span>Fecha</span></div>', '<div><b class="num">2ª</b><span>Fecha</span></div>')
+    a = doc.index('  <div class="stats">'); b = doc.index('</div>\n  </div>', a) + len('</div>\n  </div>')
+    doc = doc[:a] + doc[b:].lstrip('\n')
     rep('Los cruces están en Torneo activo.', 'Tabla y cruces en vivo en la web.')
     a = doc.index('  <div class="eyebrow">Fecha 1 · BABA Bar · Viernes 11/12 · 19 hs</div>')
     b = doc.index('</section>', a)
