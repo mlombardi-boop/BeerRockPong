@@ -414,7 +414,7 @@ doc = doc[:ge] + '\n  <section class="dj" aria-label="DJ oficial">\n'\
 rep1('.f1-fin .cta{display:flex;flex-wrap:wrap;gap:10px}', '.f1-fin .cta{display:flex;flex-wrap:wrap;gap:10px}\n'
      '.dj{display:grid;grid-template-columns:220px 1fr;gap:28px;align-items:center;margin:30px 0 8px;padding:20px;border-radius:12px;background:#2B2B2B;color:#fff}\n'
      '.dj video{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;background:#2B2B2B}\n'
-     '.dj .eyebrow{color:var(--orange)}\n.dj h2{color:#fff;margin:4px 0 8px}\n.dj h2 span{color:var(--orange)}\n.dj p{margin:0;color:#CFC7BA}\n'
+     '.dj .eyebrow{color:var(--orange)}\n.dj h2{color:#fff;margin:4px 0 8px}\n.dj h2 span{color:#fff}\n.dj p{margin:0;color:#CFC7BA}\n'
      '@media (max-width:640px){.dj{grid-template-columns:1fr}.dj video{max-width:260px}}')
 rep1('.f1-fin .cta{display:flex;flex-wrap:wrap;gap:10px}', '.f1-fin .cta{display:flex;flex-wrap:wrap;gap:10px}\n.f1-fin+.f1-fin,.bares-strip+.f1-fin{margin-top:16px}\n.hero+.bares-strip{margin-top:28px}\n.f1-fin.prox{border-left-color:var(--orange)}')
 
