@@ -489,7 +489,7 @@ table.st tr.flash td{animation:flash 1.6s ease-out}
   <div class="rank-box">
     <div class="sec-head"><h2>Ranking de la liga</h2><span class="muted">Equipos · se suma fecha a fecha</span></div>
     <div id="ranking"><p class="muted">Cargando…</p></div>
-    <p class="muted rank-reglas">Copa Oro: campeón 10, finalista 8, semifinal 6. Copa Plata: 5, 4 y 3. Copa Bronce: 3, 2 y 1. Sin copa: 1 por jugar. MVP: +2 a su equipo. Un equipo mantiene sus puntos si sigue con al menos 2 de sus 3 jugadores.</p>
+    <p class="muted rank-reglas">Copa Oro: campeón 10, finalista 8, semifinal 6. Copa Plata: 5, 4 y 3. Copa Bronce: 3, 2 y 1. Sin copa: 1 por jugar. Un equipo mantiene sus puntos si sigue con al menos 2 de sus 3 jugadores.</p>
   </div>
   <div class="eds" id="eds"></div>
 </section>
@@ -1033,7 +1033,7 @@ footer.foot .muted{color:#A79F92}
 <script>
 /* Ranking de la liga: se calcula con las fechas guardadas en /torneo/fechas. Para sumar una fecha, agregá su número en FECHAS. */
 (async()=>{
-  const FECHAS=[1], PTS={oro:[10,8,6],plata:[5,4,3],bronce:[3,2,1]}, SIN=1, MVP=2;
+  const FECHAS=[1], PTS={oro:[10,8,6],plata:[5,4,3],bronce:[3,2,1]}, SIN=1;
   const el=document.getElementById('ranking'); if(!el) return;
   const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const key=ps=>ps.map(p=>p.trim().toLowerCase());
@@ -1046,7 +1046,6 @@ footer.foot .muted{color:#A79F92}
     for(const [c,[p1,p2,p3]] of Object.entries(PTS)){const k=s.copas&&s.copas[c]; if(!k)continue;
       [k.sf1,k.sf2].forEach(m=>{if(jug(m))pts[per(m)]=p3});
       if(jug(k.f)){pts[per(k.f)]=p2;pts[gan(k.f)]=p1;if(c==='oro')oro[gan(k.f)]=1}}
-    if(f.mvp){const t=s.teams.find(t=>t.players.some(p=>p.trim()===f.mvp));if(t)pts[t.id]+=MVP}
     s.teams.forEach(t=>{const k=key(t.players);let e=eqs.find(e=>k.filter(x=>e.set.has(x)).length>=2);
       if(!e){e={set:new Set(),pts:0,fechas:0,oros:0};eqs.push(e)}
       k.forEach(x=>e.set.add(x));e.names=t.players;e.pts+=pts[t.id];e.fechas++;e.oros+=oro[t.id]||0});

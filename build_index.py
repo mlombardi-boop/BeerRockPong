@@ -376,7 +376,7 @@ rep1('<div class="eds" id="eds"></div>', '<div class="rank-box">\n'
      '    <div class="sec-head"><h2>Ranking de la liga</h2><span class="muted">Equipos · se suma fecha a fecha</span></div>\n'
      '    <div id="ranking"><p class="muted">Cargando…</p></div>\n'
      '    <p class="muted rank-reglas">Copa Oro: campeón 10, finalista 8, semifinal 6. Copa Plata: 5, 4 y 3. Copa Bronce: 3, 2 y 1. '
-     'Sin copa: 1 por jugar. MVP: +2 a su equipo. Un equipo mantiene sus puntos si sigue con al menos 2 de sus 3 jugadores.</p>\n'
+     'Sin copa: 1 por jugar. Un equipo mantiene sus puntos si sigue con al menos 2 de sus 3 jugadores.</p>\n'
      '  </div>\n  <div class="eds" id="eds"></div>')
 rep1('<div class="cta" style="margin-top:14px"><a class="btn ghost" href="/torneo/?fecha=1">Ver tabla y llaves</a>',
      '<div class="ed-fotos"><img src="/fotos/oro.jpg" alt="Campeones Copa Oro" loading="lazy"><img src="/fotos/plata.jpg" alt="Campeones Copa Plata" loading="lazy">'
