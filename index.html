@@ -407,6 +407,13 @@ table.st tr.flash td{animation:flash 1.6s ease-out}
     </div>
     <div class="hero-foto"><img src="/fotos/portada.jpg" alt="Una jugadora festeja en la Fecha 1 de La Bundes" width="1600" height="1067" fetchpriority="high"></div>
   </div>
+  <section class="f1-fin prox" aria-label="Próxima fecha">
+    <div class="status-line" style="margin:0 0 6px"><span class="pill warn">Próxima fecha</span><span class="pill">Equipos de 3</span></div>
+    <h2>Fecha 2: <span style="color:var(--orange)">febrero 2027</span></h2>
+    <p class="f1-oro">Día y sede a confirmar. Lo anunciamos en @labundesok.</p>
+    <div class="cta"><a class="btn primary" href="https://instagram.com/labundesok" target="_blank" rel="noopener">Avisame cuando se confirme</a></div>
+    <img class="f1-foto" src="/fotos/f1-mesa.jpg" alt="Partido en la Fecha 1" loading="lazy">
+  </section>
   <section class="f1-fin" aria-label="Fecha 1 terminada">
     <div class="status-line" style="margin:0 0 6px"><span class="pill">Finalizada</span><span class="pill">BABA Bar · 11/12</span></div>
     <h2>Fecha 1: <span style="color:var(--oro)">campeones Copa Oro</span></h2>
@@ -414,17 +421,6 @@ table.st tr.flash td{animation:flash 1.6s ease-out}
     <div class="cta"><a class="btn primary" href="/torneo/?fecha=1">Ver tabla y llaves</a><a class="btn ghost" href="#ediciones">Todos los campeones</a></div>
     <img class="f1-foto" src="/fotos/oro.jpg" alt="Campeones de la Copa Oro, Fecha 1" loading="lazy">
   </section>
-  <aside class="next-card" aria-label="Próxima fecha">
-      <div><div class="eyebrow">Próxima fecha</div>
-      <div class="ed">Fecha 2</div></div>
-      <dl class="kv">
-        <dt>Fecha</dt><dd>Febrero 2027 · a confirmar</dd>
-        <dt>Sede</dt><dd>A confirmar</dd>
-        <dt>Formato</dt><dd>Equipos de 3</dd>
-        <dt>Inscripción</dt><dd>Se anuncia por Instagram</dd>
-      </dl>
-      <div class="cta espera"><a class="btn primary" href="https://instagram.com/labundesok" target="_blank" rel="noopener">Seguí @labundesok</a></div>
-  </aside>
   <div class="sec galeria">
     <div class="sec-head"><h2>La Fecha 1 en fotos</h2><span class="muted">BABA Bar · 11/12/2026</span></div>
     <div class="gal"><a href="/fotos/f1-tiro.jpg" target="_blank" rel="noopener"><img src="/fotos/f1-tiro.jpg" alt="Tiro en la Fecha 1" loading="lazy"></a><a href="/fotos/f1-festejo.jpg" target="_blank" rel="noopener"><img src="/fotos/f1-festejo.jpg" alt="Festejo de campeones" loading="lazy"></a><a href="/fotos/f1-mesa.jpg" target="_blank" rel="noopener"><img src="/fotos/f1-mesa.jpg" alt="Partido en la mesa 3" loading="lazy"></a><a href="/fotos/f1-copa.jpg" target="_blank" rel="noopener"><img src="/fotos/f1-copa.jpg" alt="Campeón con la copa" loading="lazy"></a><a href="/fotos/f1-risas.jpg" target="_blank" rel="noopener"><img src="/fotos/f1-risas.jpg" alt="Jugadoras en la Fecha 1" loading="lazy"></a><a href="/fotos/f1-tiran.jpg" target="_blank" rel="noopener"><img src="/fotos/f1-tiran.jpg" alt="Equipo tirando" loading="lazy"></a><a href="/fotos/f1-grupo.jpg" target="_blank" rel="noopener"><img src="/fotos/f1-grupo.jpg" alt="Grupo en BABA Bar" loading="lazy"></a><a href="/fotos/f1-lanza.jpg" target="_blank" rel="noopener"><img src="/fotos/f1-lanza.jpg" alt="Lanzamiento" loading="lazy"></a><a href="/fotos/f1-pared.jpg" target="_blank" rel="noopener"><img src="/fotos/f1-pared.jpg" alt="Equipo en la Fecha 1" loading="lazy"></a></div>
@@ -935,6 +931,8 @@ const sc=document.createElement('script');sc.src='https://open.spotify.com/embed
 .f1-fin h2{margin:4px 0 6px}
 .f1-fin .f1-oro{margin:0 0 14px;font-weight:700;font-size:clamp(17px,4.4vw,22px)}
 .f1-fin .cta{display:flex;flex-wrap:wrap;gap:10px}
+.f1-fin+.f1-fin{margin-top:16px}
+.f1-fin.prox{border-left-color:var(--orange)}
 .live-banner{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;background:var(--orange);color:#fff;border-radius:12px;padding:14px 16px;margin:0 0 18px;text-decoration:none;font-weight:700}
 .live-banner .live-dot{background:#fff}
 .live-banner span{display:flex;align-items:center;gap:10px}

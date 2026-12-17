@@ -384,6 +384,21 @@ rep1('<div class="cta" style="margin-top:14px"><a class="btn ghost" href="/torne
      '<img src="/fotos/bronce.jpg" alt="Campeones Copa Bronce" loading="lazy"><img src="/fotos/mvp.jpg" alt="MVP Juampi Alva" loading="lazy"></div>'
      '<div class="cta" style="margin-top:14px"><a class="btn ghost" href="/torneo/?fecha=1">Ver tabla y llaves</a>')
 rep1('</body>', (here / "plantillas" / "home-extra.html").read_text() + '</body>')
+# Fecha 2 arriba y Fecha 1 abajo, con el mismo estilo de tarjeta
+a = doc.index('  <section class="f1-fin" aria-label="Fecha 1 terminada">')
+m = doc.index('  <aside class="next-card" aria-label="Próxima fecha">', a)
+b = doc.index('</aside>', m) + len('</aside>')
+f1 = doc[a:m]
+aviso_url = FORM_ESPERA or 'https://instagram.com/labundesok'
+f2 = ('  <section class="f1-fin prox" aria-label="Próxima fecha">\n'
+      '    <div class="status-line" style="margin:0 0 6px"><span class="pill warn">Próxima fecha</span><span class="pill">Equipos de 3</span></div>\n'
+      '    <h2>Fecha 2: <span style="color:var(--orange)">febrero 2027</span></h2>\n'
+      '    <p class="f1-oro">Día y sede a confirmar. Lo anunciamos en @labundesok.</p>\n'
+      f'    <div class="cta"><a class="btn primary" href="{aviso_url}" target="_blank" rel="noopener">Avisame cuando se confirme</a></div>\n'
+      '    <img class="f1-foto" src="/fotos/f1-mesa.jpg" alt="Partido en la Fecha 1" loading="lazy">\n'
+      '  </section>\n')
+doc = doc[:a] + f2 + f1.rstrip() + doc[b:]
+rep1('.f1-fin .cta{display:flex;flex-wrap:wrap;gap:10px}', '.f1-fin .cta{display:flex;flex-wrap:wrap;gap:10px}\n.f1-fin+.f1-fin{margin-top:16px}\n.f1-fin.prox{border-left-color:var(--orange)}')
 
 (here / "index.html").write_text(doc)
 print("index.html y bundesbirra-demo.html listos")
